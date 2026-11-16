@@ -78,15 +78,8 @@ router.post('/login', (req, res) => {
   }
 });
 
-// POST /api/v1/auth/line-login - LINE LIFF OAuth 2.0 & Employee Binding (temporarily disabled)
-const ENABLE_LINE_LOGIN = false;
+// POST /api/v1/auth/line-login - LINE LIFF OAuth 2.0 & Employee Binding
 router.post('/line-login', (req, res) => {
-  if (!ENABLE_LINE_LOGIN) {
-    return res.status(403).json({
-      code: 403,
-      message: 'LINE 帳號一鍵登入功能暫時關閉，請使用員工工號與密碼登入'
-    });
-  }
   try {
     const { line_user_id, employee_no } = req.body || {};
 

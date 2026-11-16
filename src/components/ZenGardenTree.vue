@@ -41,7 +41,7 @@
           v-if="showExpFloat"
           class="absolute top-8 left-1/2 -translate-x-1/2 z-40 bg-wakatake text-white text-xs font-bold px-3 py-1 rounded-full shadow-md whitespace-nowrap"
         >
-          +{{ lastGainedExp }} 成長養分 🌿
+          +{{ lastGainedExp }} 成長養分 {{ rewardEmoji }}
         </div>
       </transition>
 
@@ -95,6 +95,8 @@
         <ellipse cx="95" cy="197" rx="10" ry="3" fill="#619B73" opacity="0.4" />
         <ellipse cx="145" cy="199" rx="14" ry="3.5" fill="#4A7C59" opacity="0.3" />
 
+        <!-- ==================== BAMBOO (竹子) ==================== -->
+        <template v-if="companionType === 'BAMBOO'">
         <!-- STAGE 1: 破土嫩芽 (Bamboo Sprout / 筍芽) -->
         <g v-if="levelInfo.level === 1">
           <!-- Soil mound -->
@@ -250,6 +252,192 @@
           <text x="185" y="60" font-size="14" fill="#D49B48" opacity="0.9">✧</text>
           <text x="120" y="24" font-size="16" fill="#D49B48" opacity="0.85">✦</text>
         </g>
+        </template>
+
+        <!-- ==================== CHICK (小雞) ==================== -->
+        <template v-else-if="companionType === 'CHICK'">
+          <!-- Zen Tatami Cushion -->
+          <ellipse cx="120" cy="193" rx="46" ry="9" fill="#E8DFD1" stroke="#C7B9A3" stroke-width="1.5" />
+          <!-- Level 4-5 Aura & Blossoms -->
+          <circle v-if="levelInfo.level >= 4" cx="120" cy="126" r="64" fill="#FEF9C3" opacity="0.45" />
+          <g v-if="levelInfo.level >= 5">
+            <text x="52" y="75" font-size="14" fill="#D49B48" opacity="0.9">✦</text>
+            <text x="176" y="70" font-size="14" fill="#D49B48" opacity="0.9">✧</text>
+            <text x="120" y="38" font-size="15" fill="#D49B48" opacity="0.9">✦</text>
+          </g>
+
+          <!-- Level 1: 破殼小雞 -->
+          <g v-if="levelInfo.level === 1">
+            <!-- Chick Head peeking out -->
+            <circle cx="120" cy="144" r="24" fill="#FEF08A" stroke="#EAB308" stroke-width="1.8" />
+            <path d="M115 121 Q120 110 125 121" fill="none" stroke="#EAB308" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="111" cy="141" r="2.8" fill="#2B2D2F" />
+            <circle cx="129" cy="141" r="2.8" fill="#2B2D2F" />
+            <ellipse cx="105" cy="146" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7" />
+            <ellipse cx="135" cy="146" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7" />
+            <polygon points="116,146 124,146 120,152" fill="#F97316" />
+            <!-- Eggshell bottom -->
+            <path d="M90 156 L102 164 L112 154 L120 164 L130 154 L140 163 L150 156 C152 180 138 193 120 193 C102 193 88 180 90 156 Z" fill="#FFFBEB" stroke="#D6D3D1" stroke-width="1.8" />
+          </g>
+
+          <!-- Level 2+: Growing Chick -->
+          <g v-else>
+            <!-- Feet -->
+            <path d="M107 186 L104 193 M107 186 L111 193" stroke="#EA580C" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M133 186 L129 193 M133 186 L136 193" stroke="#EA580C" stroke-width="2.5" stroke-linecap="round" />
+            <!-- Body -->
+            <ellipse
+              cx="120"
+              :cy="levelInfo.level >= 4 ? 148 : 154"
+              :rx="levelInfo.level >= 4 ? 38 : 33"
+              :ry="levelInfo.level >= 4 ? 38 : 33"
+              :fill="levelInfo.level === 5 ? '#FACC15' : '#FDE047'"
+              stroke="#CA8A04"
+              stroke-width="1.8"
+            />
+            <!-- Belly -->
+            <ellipse cx="120" cy="160" rx="22" ry="18" fill="#FEF9C3" opacity="0.85" />
+            <!-- Wings -->
+            <ellipse cx="86" cy="152" rx="11" ry="16" :fill="levelInfo.level === 5 ? '#EAB308' : '#FACC15'" stroke="#CA8A04" stroke-width="1.4" transform="rotate(-18 86 152)" />
+            <ellipse cx="154" cy="152" rx="11" ry="16" :fill="levelInfo.level === 5 ? '#EAB308' : '#FACC15'" stroke="#CA8A04" stroke-width="1.4" transform="rotate(18 154 152)" />
+            <!-- Head -->
+            <circle cx="120" cy="112" r="26" :fill="levelInfo.level === 5 ? '#FDE047' : '#FEF08A'" stroke="#CA8A04" stroke-width="1.8" />
+            <!-- Crest / Crown for Level 3+ -->
+            <path v-if="levelInfo.level <= 3" d="M114 87 Q120 75 126 87" fill="none" stroke="#CA8A04" stroke-width="2.8" stroke-linecap="round" />
+            <path v-if="levelInfo.level >= 4" d="M108 87 C110 74 116 74 120 82 C124 72 130 74 132 87 Z" fill="#F87171" stroke="#DC2626" stroke-width="1.2" />
+            <!-- Eyes & Cheeks -->
+            <circle cx="110" cy="109" r="3" fill="#2B2D2F" />
+            <circle cx="130" cy="109" r="3" fill="#2B2D2F" />
+            <circle cx="109" cy="108" r="1" fill="#FFFFFF" />
+            <circle cx="129" cy="108" r="1" fill="#FFFFFF" />
+            <ellipse cx="102" cy="116" rx="4.5" ry="2.5" fill="#FDA4AF" opacity="0.75" />
+            <ellipse cx="138" cy="116" rx="4.5" ry="2.5" fill="#FDA4AF" opacity="0.75" />
+            <!-- Beak -->
+            <polygon points="115,115 125,115 120,122" fill="#F97316" stroke="#EA580C" stroke-width="1" />
+            <!-- Level 3+ Wakatake Scarf -->
+            <path v-if="levelInfo.level >= 3" d="M98 132 Q120 140 142 132" fill="none" stroke="#4A7C59" stroke-width="6" stroke-linecap="round" />
+            <circle v-if="levelInfo.level === 5" cx="120" cy="138" r="4.5" fill="#F59E0B" stroke="#B45309" stroke-width="1.2" />
+          </g>
+        </template>
+
+        <!-- ==================== PUPPY (小狗) ==================== -->
+        <template v-else-if="companionType === 'PUPPY'">
+          <ellipse cx="120" cy="193" rx="48" ry="9" fill="#E8DFD1" stroke="#C7B9A3" stroke-width="1.5" />
+          <circle v-if="levelInfo.level >= 4" cx="120" cy="126" r="64" fill="#FFEDD5" opacity="0.45" />
+          <g v-if="levelInfo.level >= 5">
+            <text x="52" y="74" font-size="14" fill="#D49B48" opacity="0.9">✦</text>
+            <text x="176" y="72" font-size="14" fill="#D49B48" opacity="0.9">✧</text>
+            <text x="120" y="36" font-size="15" fill="#D49B48" opacity="0.9">✦</text>
+          </g>
+
+          <!-- Level 1: 初生奶狗 -->
+          <g v-if="levelInfo.level === 1">
+            <ellipse cx="122" cy="170" rx="34" ry="22" fill="#EDA964" stroke="#B46927" stroke-width="1.8" />
+            <circle cx="102" cy="154" r="19" fill="#F3B877" stroke="#B46927" stroke-width="1.8" />
+            <ellipse cx="88" cy="156" rx="6" ry="10" fill="#C97B36" transform="rotate(15 88 156)" />
+            <ellipse cx="116" cy="156" rx="6" ry="10" fill="#C97B36" transform="rotate(-15 116 156)" />
+            <path d="M94 152 Q97 149 100 152" fill="none" stroke="#2B2D2F" stroke-width="2" stroke-linecap="round" />
+            <path d="M106 152 Q109 149 112 152" fill="none" stroke="#2B2D2F" stroke-width="2" stroke-linecap="round" />
+            <ellipse cx="103" cy="158" rx="3" ry="2" fill="#2B2D2F" />
+          </g>
+
+          <!-- Level 2+: Sitting Shiba Puppy -->
+          <g v-else>
+            <!-- Wagging Tail -->
+            <path d="M150 172 Q172 156 164 138" fill="none" stroke="#D98A3C" stroke-width="9" stroke-linecap="round" />
+            <!-- Body -->
+            <ellipse cx="120" cy="158" rx="32" ry="33" fill="#E6A15C" stroke="#B46927" stroke-width="1.8" />
+            <ellipse cx="120" cy="164" rx="20" ry="24" fill="#FFF7ED" />
+            <!-- Front Paws -->
+            <ellipse cx="106" cy="187" rx="8" ry="6" fill="#FFF7ED" stroke="#B46927" stroke-width="1.4" />
+            <ellipse cx="134" cy="187" rx="8" ry="6" fill="#FFF7ED" stroke="#B46927" stroke-width="1.4" />
+            <!-- Ears -->
+            <polygon points="92,102 82,70 108,88" fill="#D98A3C" stroke="#B46927" stroke-width="1.6" />
+            <polygon points="148,102 158,70 132,88" fill="#D98A3C" stroke="#B46927" stroke-width="1.6" />
+            <polygon points="94,98 87,76 105,89" fill="#FDE68A" opacity="0.6" />
+            <polygon points="146,98 153,76 135,89" fill="#FDE68A" opacity="0.6" />
+            <!-- Head -->
+            <circle cx="120" cy="112" r="30" fill="#EDA964" stroke="#B46927" stroke-width="1.8" />
+            <!-- Cream Cheeks / Muzzle -->
+            <ellipse cx="120" cy="122" rx="22" ry="16" fill="#FFF7ED" />
+            <!-- Shiba Eyebrows -->
+            <ellipse cx="107" cy="100" rx="4" ry="2.2" fill="#FFF7ED" />
+            <ellipse cx="133" cy="100" rx="4" ry="2.2" fill="#FFF7ED" />
+            <!-- Eyes -->
+            <circle cx="108" cy="109" r="3.2" fill="#2B2D2F" />
+            <circle cx="132" cy="109" r="3.2" fill="#2B2D2F" />
+            <circle cx="107" cy="108" r="1" fill="#FFFFFF" />
+            <circle cx="131" cy="108" r="1" fill="#FFFFFF" />
+            <!-- Nose & Smile -->
+            <ellipse cx="120" cy="117" rx="4" ry="3" fill="#2B2D2F" />
+            <path d="M114 123 Q120 128 126 123" fill="none" stroke="#2B2D2F" stroke-width="1.8" stroke-linecap="round" />
+            <!-- Level 3+ Bandana & Level 5 Golden Bell -->
+            <path v-if="levelInfo.level >= 3" d="M96 136 Q120 146 144 136 L120 152 Z" fill="#4A7C59" stroke="#3A6347" stroke-width="1.2" />
+            <circle v-if="levelInfo.level === 5" cx="120" cy="145" r="5" fill="#FACC15" stroke="#B45309" stroke-width="1.4" />
+          </g>
+        </template>
+
+        <!-- ==================== KITTEN (小貓) ==================== -->
+        <template v-else-if="companionType === 'KITTEN'">
+          <ellipse cx="120" cy="193" rx="48" ry="9" fill="#E8DFD1" stroke="#C7B9A3" stroke-width="1.5" />
+          <circle v-if="levelInfo.level >= 4" cx="120" cy="126" r="64" fill="#FCE7F3" opacity="0.45" />
+          <g v-if="levelInfo.level >= 5">
+            <text x="52" y="74" font-size="14" fill="#D49B48" opacity="0.9">✦</text>
+            <text x="176" y="72" font-size="14" fill="#D49B48" opacity="0.9">✧</text>
+            <text x="120" y="36" font-size="15" fill="#D49B48" opacity="0.9">✦</text>
+          </g>
+
+          <!-- Level 1: 懵懂奶貓 -->
+          <g v-if="levelInfo.level === 1">
+            <ellipse cx="122" cy="171" rx="32" ry="21" fill="#FFF8EE" stroke="#C8A98A" stroke-width="1.8" />
+            <circle cx="103" cy="153" r="18" fill="#FFF8EE" stroke="#C8A98A" stroke-width="1.8" />
+            <polygon points="90,141 85,127 98,136" fill="#F3D2B3" stroke="#C8A98A" stroke-width="1.4" />
+            <polygon points="116,141 121,127 108,136" fill="#E79C65" stroke="#C8A98A" stroke-width="1.4" />
+            <path d="M94 152 Q97 149 100 152" fill="none" stroke="#2B2D2F" stroke-width="2" stroke-linecap="round" />
+            <path d="M106 152 Q109 149 112 152" fill="none" stroke="#2B2D2F" stroke-width="2" stroke-linecap="round" />
+            <polygon points="101,156 105,156 103,159" fill="#F48FB1" />
+          </g>
+
+          <!-- Level 2+: Calico / Zen Kitten -->
+          <g v-else>
+            <!-- Curled Tail -->
+            <path d="M148 178 Q174 172 168 148" fill="none" stroke="#E79C65" stroke-width="7" stroke-linecap="round" />
+            <!-- Body -->
+            <ellipse cx="120" cy="159" rx="29" ry="32" fill="#FFF8EE" stroke="#C8A98A" stroke-width="1.8" />
+            <!-- Calico patch -->
+            <ellipse cx="136" cy="160" rx="10" ry="14" fill="#F3D2B3" opacity="0.85" />
+            <!-- Front Paws -->
+            <ellipse cx="108" cy="187" rx="7" ry="5.5" fill="#FFFFFF" stroke="#C8A98A" stroke-width="1.4" />
+            <ellipse cx="132" cy="187" rx="7" ry="5.5" fill="#FFFFFF" stroke="#C8A98A" stroke-width="1.4" />
+            <!-- Ears -->
+            <polygon points="94,101 86,70 110,88" fill="#F3D2B3" stroke="#C8A98A" stroke-width="1.6" />
+            <polygon points="146,101 154,70 130,88" fill="#E79C65" stroke="#C8A98A" stroke-width="1.6" />
+            <!-- Head -->
+            <circle cx="120" cy="112" r="28" fill="#FFF8EE" stroke="#C8A98A" stroke-width="1.8" />
+            <!-- Forehead Stripes -->
+            <line x1="120" y1="86" x2="120" y2="94" stroke="#D99B66" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="113" y1="88" x2="115" y2="95" stroke="#D99B66" stroke-width="2" stroke-linecap="round" />
+            <line x1="127" y1="88" x2="125" y2="95" stroke="#D99B66" stroke-width="2" stroke-linecap="round" />
+            <!-- Eyes -->
+            <circle cx="109" cy="111" r="3.2" fill="#2B2D2F" />
+            <circle cx="131" cy="111" r="3.2" fill="#2B2D2F" />
+            <circle cx="108" cy="110" r="1" fill="#FFFFFF" />
+            <circle cx="130" cy="110" r="1" fill="#FFFFFF" />
+            <!-- Cheeks & Whiskers -->
+            <ellipse cx="100" cy="118" rx="4" ry="2.2" fill="#F9A8D4" opacity="0.6" />
+            <ellipse cx="140" cy="118" rx="4" ry="2.2" fill="#F9A8D4" opacity="0.6" />
+            <line x1="84" y1="113" x2="96" y2="115" stroke="#9C846E" stroke-width="1.2" />
+            <line x1="84" y1="119" x2="96" y2="119" stroke="#9C846E" stroke-width="1.2" />
+            <line x1="144" y1="115" x2="156" y2="113" stroke="#9C846E" stroke-width="1.2" />
+            <line x1="144" y1="119" x2="156" y2="119" stroke="#9C846E" stroke-width="1.2" />
+            <!-- Nose & Mouth -->
+            <polygon points="117.5,116 122.5,116 120,119.5" fill="#F48FB1" />
+            <path d="M115 122 Q117.5 125 120 121 Q122.5 125 125 122" fill="none" stroke="#9C846E" stroke-width="1.5" stroke-linecap="round" />
+            <!-- Level 3+ Collar & Bell -->
+            <path v-if="levelInfo.level >= 3" d="M98 135 Q120 143 142 135" fill="none" stroke="#C85A53" stroke-width="4.5" stroke-linecap="round" />
+            <circle v-if="levelInfo.level >= 3" cx="120" cy="142" r="4.8" fill="#FACC15" stroke="#B45309" stroke-width="1.3" />
+          </g>
+        </template>
       </svg>
     </div>
 
@@ -293,6 +481,21 @@
           x{{ pendingDew }}
         </span>
       </button>
+
+      <!-- Unlocked at Lv.5: Reselect Companion Button -->
+      <div v-if="canReselectCompanion" class="mt-3">
+        <button
+          type="button"
+          @click="emit('reselect-companion')"
+          class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-pill bg-kohaku/10 hover:bg-kohaku/20 text-kohaku-dark border border-kohaku/30 text-xs font-serif font-semibold transition-all"
+        >
+          <span>✨</span>
+          <span>已達 Lv.5 圓滿・重新選擇成長夥伴</span>
+        </button>
+      </div>
+      <div v-else class="mt-2 text-[10px] text-chausu/80 font-serif">
+        培養至 Lv.5 圓滿後，即可解鎖小雞、小狗、小貓等成長夥伴
+      </div>
     </div>
   </div>
 </template>
@@ -316,10 +519,23 @@ const props = defineProps({
   pendingDew: {
     type: Number,
     default: 2
+  },
+  companionType: {
+    type: String,
+    default: 'BAMBOO'
+  },
+  canReselectCompanion: {
+    type: Boolean,
+    default: false
   }
 });
 
-const emit = defineEmits(['water']);
+const emit = defineEmits(['water', 'reselect-companion']);
+
+const rewardEmoji = computed(() => {
+  const map = { BAMBOO: '🌿', CHICK: '🐥', PUPPY: '🐶', KITTEN: '🐱' };
+  return map[props.companionType] || '🌿';
+});
 
 const isWatering = ref(false);
 const isWateringAnimation = ref(false);

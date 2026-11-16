@@ -181,6 +181,100 @@
             </div>
           </div>
         </div>
+
+        <!-- Test Sandbox: Points (pt) & Dew Settings -->
+        <div class="bg-white p-5 rounded-2xl border border-shiraki-dark shadow-zen space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2 border-b border-shiraki-dark pb-3">
+            <div>
+              <h2 class="font-serif font-bold text-sm text-sumikuro flex items-center gap-1.5">
+                <span>🧪</span> 測試用點數 (pt) 與露水設定
+              </h2>
+              <p class="text-[11px] text-chausu font-serif mt-0.5">
+                快速調整指定同仁的健康點數 (pt)、露水數量與成長經驗 (EXP)，方便測試兌換、餵養與 Lv.5 夥伴解鎖功能
+              </p>
+            </div>
+            <button
+              type="button"
+              @click="resetDemoDatabase"
+              class="px-3 py-1.5 rounded-pill bg-red-50 hover:bg-red-100 text-nadeshiko text-xs font-serif border border-red-200 transition-colors"
+            >
+              🔄 重設全部演示資料
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs font-serif items-end">
+            <div>
+              <label class="block text-chausu mb-1">目標同仁帳號</label>
+              <select
+                v-model="testSandbox.userId"
+                @change="syncTestSandboxFromUser"
+                class="w-full px-3 py-2 rounded-xl bg-shiraki-light border border-shiraki-dark text-sumikuro"
+              >
+                <option v-for="u in users" :key="u.id" :value="u.id">
+                  {{ u.employee_no }}・{{ u.name }} ({{ u.points_balance }} pt / {{ u.tree_status?.pending_dew || 0 }} 露水)
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-chausu mb-1">設定點數 (pt)</label>
+              <input
+                v-model.number="testSandbox.points"
+                type="number"
+                min="0"
+                class="w-full px-3 py-2 rounded-xl bg-shiraki-light border border-shiraki-dark font-mono text-sumikuro"
+              />
+            </div>
+
+            <div>
+              <label class="block text-chausu mb-1">設定露水 (滴)</label>
+              <input
+                v-model.number="testSandbox.dew"
+                type="number"
+                min="0"
+                class="w-full px-3 py-2 rounded-xl bg-shiraki-light border border-shiraki-dark font-mono text-sumikuro"
+              />
+            </div>
+
+            <div>
+              <label class="block text-chausu mb-1">設定經驗值 (EXP)</label>
+              <input
+                v-model.number="testSandbox.exp"
+                type="number"
+                min="0"
+                class="w-full px-3 py-2 rounded-xl bg-shiraki-light border border-shiraki-dark font-mono text-sumikuro"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap gap-2 text-[11px] font-serif">
+              <button
+                type="button"
+                @click="applyTestPreset(500, 10, null)"
+                class="px-3 py-1.5 rounded-pill bg-shiraki hover:bg-shiraki-dark text-sumikuro border border-shiraki-dark transition-colors"
+              >
+                ✨ 測試組合：500 pt + 10 露水
+              </button>
+              <button
+                type="button"
+                @click="applyTestPreset(null, 5, 520)"
+                class="px-3 py-1.5 rounded-pill bg-kohaku/15 hover:bg-kohaku/25 text-kohaku-dark border border-kohaku/30 transition-colors"
+              >
+                🌟 一鍵直達 Lv.5 (520 EXP + 5 露水)
+              </button>
+            </div>
+
+            <button
+              type="button"
+              @click="applyTestSandbox"
+              :disabled="!testSandbox.userId || testSandbox.saving"
+              class="px-5 py-2 rounded-pill bg-wakatake hover:bg-wakatake-dark disabled:opacity-50 text-white text-xs font-serif font-semibold shadow-sm transition-colors"
+            >
+              {{ testSandbox.saving ? '套用中...' : '確認套用測試設定' }}
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== TAB 2: 會員管理 ==================== -->
@@ -1348,6 +1442,14 @@ const ledger = ref([]);
 const auditLogs = ref([]);
 const auditSubView = ref('ledger');
 
+const testSandbox = ref({
+  userId: '',
+  points: 500,
+  dew: 10,
+  exp: 120,
+  saving: false
+});
+
 // Modals
 const userModal = ref({
   open: false,
@@ -1480,7 +1582,13 @@ async function loadUsers() {
   const q = encodeURIComponent(memberSearch.value.trim());
   const res = await apiFetch(`/api/v1/admin/users${q ? `?q=${q}` : ''}`);
   const result = await res.json();
-  if (result.code === 200) users.value = result.data || [];
+  if (result.code === 200) {
+    users.value = result.data || [];
+    if (!testSandbox.value.userId && users.value.length > 0) {
+      testSandbox.value.userId = users.value[0].id;
+      syncTestSandboxFromUser();
+    }
+  }
 }
 
 async function loadCatalog() {
@@ -2023,6 +2131,73 @@ function formatTxType(type) {
     VOUCHER_REFUND: '票券退點'
   };
   return map[type] || type;
+}
+
+// Test Sandbox (Points & Dew Quick Settings)
+function syncTestSandboxFromUser() {
+  const target = users.value.find(u => u.id === testSandbox.value.userId);
+  if (!target) return;
+  testSandbox.value.points = Number(target.points_balance ?? 0);
+  testSandbox.value.dew = Number(target.tree_status?.pending_dew ?? 0);
+  testSandbox.value.exp = Number(target.tree_status?.total_exp ?? 0);
+}
+
+function applyTestPreset(pts, dew, exp) {
+  if (pts !== null && pts !== undefined) testSandbox.value.points = pts;
+  if (dew !== null && dew !== undefined) testSandbox.value.dew = dew;
+  if (exp !== null && exp !== undefined) testSandbox.value.exp = exp;
+}
+
+async function applyTestSandbox() {
+  const userId = testSandbox.value.userId;
+  if (!userId) return;
+  testSandbox.value.saving = true;
+  try {
+    const [ptsRes, treeRes] = await Promise.all([
+      apiFetch(`/api/v1/admin/users/${userId}/adjust-points`, {
+        method: 'POST',
+        body: JSON.stringify({
+          mode: 'SET',
+          amount: Number(testSandbox.value.points || 0),
+          reason: '管理員測試設定調整點數 (pt)'
+        })
+      }),
+      apiFetch(`/api/v1/admin/users/${userId}/adjust-tree`, {
+        method: 'POST',
+        body: JSON.stringify({
+          dew: Number(testSandbox.value.dew || 0),
+          exp: Number(testSandbox.value.exp || 0),
+          reason: '管理員測試設定調整露水與經驗值'
+        })
+      })
+    ]);
+    const ptsResult = await ptsRes.json();
+    const treeResult = await treeRes.json();
+    if (ptsResult.code === 200 && treeResult.code === 200) {
+      showToast('測試點數 (pt) 與露水設定已套用！');
+      await loadAllAdminData();
+      syncTestSandboxFromUser();
+      emit('data-updated');
+    } else {
+      alert(ptsResult.message || treeResult.message || '套用失敗');
+    }
+  } catch (err) {
+    alert('套用失敗: ' + err.message);
+  } finally {
+    testSandbox.value.saving = false;
+  }
+}
+
+async function resetDemoDatabase() {
+  if (!confirm('確定要將系統資料重設為初始演示狀態嗎？此動作將清除測試異動紀錄。')) return;
+  const res = await apiFetch('/api/v1/admin/reset', { method: 'POST', body: JSON.stringify({}) });
+  const result = await res.json();
+  if (result.code === 200) {
+    showToast(result.message);
+    testSandbox.value.userId = '';
+    await loadAllAdminData();
+    emit('data-updated');
+  }
 }
 
 function formatDateTime(iso) {

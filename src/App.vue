@@ -82,16 +82,19 @@
         <!-- Poetry / Motto -->
         <div class="text-center pt-2">
           <p class="font-serif text-xs tracking-[0.25em] text-chausu">
-            一 滴 一 葉 ， 日 常 滋 養
+            {{ dashboard.tree?.companion_motto || '一滴一葉，日常滋養' }}
           </p>
         </div>
 
-        <!-- Japanese Zen Garden Tree -->
+        <!-- Japanese Zen Garden Companion -->
         <div class="bg-white rounded-2xl border border-shiraki-dark shadow-zen p-4">
           <ZenGardenTree
             :level-info="treeLevelInfo"
             :pending-dew="dashboard.tree?.pending_dew || 0"
+            :companion-type="dashboard.tree?.companion_type || 'BAMBOO'"
+            :can-reselect-companion="Boolean(dashboard.tree?.can_reselect_companion)"
             @water="handleWater"
+            @reselect-companion="isCompanionSelectOpen = true"
           />
         </div>
 
@@ -454,6 +457,14 @@
         @close="isNotificationOpen = false"
       />
 
+      <!-- Lv.5 Unlocked Companion Selection Modal -->
+      <CompanionSelectModal
+        :is-open="isCompanionSelectOpen"
+        :current-companion="dashboard.tree?.companion_type || 'BAMBOO'"
+        @selected="handleCompanionSelected"
+        @close="isCompanionSelectOpen = false"
+      />
+
       <!-- 6. My Coupons Drawer / List Modal -->
       <transition name="fade">
         <div
@@ -508,6 +519,7 @@ import VoucherModal from './components/VoucherModal.vue';
 import EdgeSimulatorModal from './components/EdgeSimulatorModal.vue';
 import AdminLedgerModal from './components/AdminLedgerModal.vue';
 import NotificationDrawer from './components/NotificationDrawer.vue';
+import CompanionSelectModal from './components/CompanionSelectModal.vue';
 import { apiFetch, getAuthToken, clearAuthToken, setUnauthorizedHandler } from './utils/api.js';
 
 // Authentication state
@@ -540,6 +552,7 @@ const isEdgeSimulatorOpen = ref(false);
 const isAdminModalOpen = ref(false);
 const isNotificationOpen = ref(false);
 const isMyCouponsModalOpen = ref(false);
+const isCompanionSelectOpen = ref(false);
 
 const isDonating = ref(false);
 const isRedeeming = ref(false);
@@ -609,6 +622,12 @@ function handleLogout() {
   isMyCouponsModalOpen.value = false;
   isCharityModalOpen.value = false;
   isVoucherModalOpen.value = false;
+  isCompanionSelectOpen.value = false;
+}
+
+async function handleCompanionSelected() {
+  isCompanionSelectOpen.value = false;
+  await refreshAll();
 }
 
 async function refreshAll() {

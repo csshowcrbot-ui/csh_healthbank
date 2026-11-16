@@ -32,7 +32,7 @@
             ・同仁身份驗證
           </span>
           <span class="text-[10px] font-serif px-2 py-0.5 rounded-full bg-shiraki text-chausu border border-shiraki-dark">
-            院內 AD 驗證
+            院內 AD / LIFF
           </span>
         </div>
 
@@ -97,6 +97,26 @@
           </button>
         </form>
 
+        <!-- Divider -->
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-shiraki-dark"></div>
+          <span class="flex-shrink mx-3 text-[11px] text-chausu font-serif">
+            或使用 LINE LIFF 快速登入
+          </span>
+          <div class="flex-grow border-t border-shiraki-dark"></div>
+        </div>
+
+        <!-- LINE Login Button -->
+        <button
+          type="button"
+          @click="handleLineLogin"
+          :disabled="isSubmitting"
+          class="w-full h-11 rounded-pill bg-[#06C755] hover:bg-[#05b34c] disabled:opacity-50 text-white font-sans text-xs font-medium tracking-wide transition-all flex items-center justify-center gap-2"
+        >
+          <span class="px-1.5 py-0.5 rounded bg-white text-[#06C755] font-bold text-[10px]">LINE</span>
+          <span>LINE 帳號一鍵登入（{{ selectedLineLabel }}）</span>
+        </button>
+
         <!-- Quick Demo Account Switcher -->
         <div v-if="demoAccounts.length > 0" class="pt-2 border-t border-shiraki-dark/70 space-y-2">
           <p class="text-[11px] text-chausu font-serif">
@@ -153,7 +173,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { apiFetch, setAuthToken } from '../utils/api.js';
 
 const emit = defineEmits(['login-success']);
@@ -164,6 +184,16 @@ const showPassword = ref(false);
 const errorMessage = ref('');
 const isSubmitting = ref(false);
 const demoAccounts = ref([]);
+
+const selectedDemo = computed(() => {
+  const code = employeeNo.value.trim().toUpperCase();
+  return demoAccounts.value.find(a => a.employee_no === code) || demoAccounts.value[0] || null;
+});
+
+const selectedLineLabel = computed(() => {
+  if (!selectedDemo.value) return '陳小嵐';
+  return `${selectedDemo.value.name.split(' ')[0]}・${selectedDemo.value.employee_no}`;
+});
 
 onMounted(async () => {
   try {
@@ -208,6 +238,32 @@ async function handleCredentialLogin() {
     }
   } catch (err) {
     errorMessage.value = '連線失敗，請確認伺服器狀態';
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function handleLineLogin() {
+  errorMessage.value = '';
+  isSubmitting.value = true;
+  try {
+    const targetAccount = selectedDemo.value;
+    const res = await apiFetch('/api/v1/auth/line-login', {
+      method: 'POST',
+      body: JSON.stringify({
+        line_user_id: targetAccount?.line_user_id || 'U1234567890abcdef',
+        employee_no: employeeNo.value || targetAccount?.employee_no || 'E2108'
+      })
+    });
+    const result = await res.json();
+    if (result.code === 200 && result.data?.token) {
+      setAuthToken(result.data.token);
+      emit('login-success', result.data.user);
+    } else {
+      errorMessage.value = result.message || 'LINE 認證失敗';
+    }
+  } catch (err) {
+    errorMessage.value = 'LINE 認證連線失敗，請稍後再試';
   } finally {
     isSubmitting.value = false;
   }

@@ -10,7 +10,7 @@
       "role": "STAFF",
       "is_active": true,
       "created_at": "2026-01-01T08:00:00Z",
-      "updated_at": "2026-11-11T02:14:42.415Z"
+      "updated_at": "2026-11-13T08:58:42.614Z"
     },
     {
       "id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
@@ -22,46 +22,32 @@
       "role": "ADMIN",
       "is_active": true,
       "created_at": "2026-01-01T08:00:00Z",
-      "updated_at": "2026-11-11T02:14:42.415Z"
-    },
-    {
-      "id": "29d14e58-99fd-40c1-aca1-0d87a0ef02cf",
-      "employee_no": "A001",
-      "line_user_id": null,
-      "card_uid": null,
-      "name": "張凱程",
-      "dept_code": "資訊室",
-      "role": "ADMIN",
-      "password": "ZiEiHrpPq@",
-      "is_active": true,
-      "created_at": "2026-11-11T02:44:04.579Z",
-      "updated_at": "2026-11-11T02:44:04.579Z"
+      "updated_at": "2026-11-13T08:58:42.614Z"
     }
   ],
   "tree_status": {
     "a1b2c3d4-e5f6-7890-abcd-ef1234567890": {
       "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "current_level": 2,
-      "total_exp": 120,
-      "pending_dew": 2,
-      "last_watered_at": "2026-10-29T18:30:00Z",
-      "updated_at": "2026-11-11T02:14:42.415Z"
+      "companion_type": "KITTEN",
+      "has_reached_lv5": true,
+      "current_level": 5,
+      "total_exp": 550,
+      "pending_dew": 387,
+      "last_watered_at": "2026-11-13T09:09:42.379Z",
+      "updated_at": "2026-11-13T09:09:42.379Z",
+      "completed_companions": [
+        "CHICK"
+      ]
     },
     "b2c3d4e5-f6a7-8901-bcde-f12345678901": {
       "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "current_level": 1,
-      "total_exp": 0,
-      "pending_dew": 1,
-      "last_watered_at": null,
-      "updated_at": "2026-11-11T02:15:14.559Z"
-    },
-    "29d14e58-99fd-40c1-aca1-0d87a0ef02cf": {
-      "user_id": "29d14e58-99fd-40c1-aca1-0d87a0ef02cf",
+      "companion_type": "BAMBOO",
+      "has_reached_lv5": false,
       "current_level": 1,
       "total_exp": 0,
       "pending_dew": 0,
       "last_watered_at": null,
-      "updated_at": "2026-11-11T02:44:04.580Z"
+      "updated_at": "2026-11-13T08:58:42.630Z"
     }
   },
   "point_ledger": [
@@ -89,30 +75,30 @@
     },
     {
       "id": 3,
-      "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "transaction_type": "EARN_SPORT",
-      "points": 1,
-      "balance_snapshot": 1,
-      "idempotency_key": "GYM-b2c3d4e5-f6a7-8901-bcde-f12345678901-2026-11-11",
-      "source_ref_id": "GYM-2026-11-11",
-      "notes": "體能教室運動滿 35 分鐘健康達標入點",
-      "created_at": "2026-11-11T02:15:14.558Z"
+      "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "transaction_type": "ADMIN_ADJUST",
+      "points": 200,
+      "balance_snapshot": 320,
+      "idempotency_key": "ADMIN-ADJ-a1b2c3d4-e5f6-7890-abcd-ef1234567890-1794560371129-198",
+      "source_ref_id": "ADMIN-PLATFORM",
+      "notes": "職安衛健康活動加點獎勵",
+      "created_at": "2026-11-13T08:59:31.129Z"
     },
     {
       "id": 4,
-      "user_id": "29d14e58-99fd-40c1-aca1-0d87a0ef02cf",
-      "transaction_type": "INITIAL_GRANT",
-      "points": 100,
-      "balance_snapshot": 100,
-      "idempotency_key": "ADMIN-INIT-29d14e58-99fd-40c1-aca1-0d87a0ef02cf-1794365044580",
-      "source_ref_id": "ADMIN-CREATE-USER",
-      "notes": "後台建立會員初始點數入帳",
-      "created_at": "2026-11-11T02:44:04.580Z"
+      "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "transaction_type": "ADMIN_ADJUST",
+      "points": 180,
+      "balance_snapshot": 500,
+      "idempotency_key": "ADMIN-ADJ-a1b2c3d4-e5f6-7890-abcd-ef1234567890-1794560629537-961",
+      "source_ref_id": "ADMIN-PLATFORM",
+      "notes": "管理員測試設定調整點數 (pt)",
+      "created_at": "2026-11-13T09:03:49.537Z"
     }
   ],
   "redemptions": [
     {
-      "id": "bbc3d848-90c8-4777-8066-42d7753c801a",
+      "id": "2625530a-77a1-4508-9a88-d1d8ab89b40d",
       "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
       "type": "INTERNAL_VOUCHER",
       "item_name": "員工餐廳 50 元折抵券",
@@ -125,135 +111,6 @@
     }
   ],
   "raw_hardware_logs": [
-    {
-      "id": 11,
-      "source": "GYM_DOOR_ENTRY",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "user": "林家豪 (職安衛管理師)",
-        "sport_id": "sport-treadmill",
-        "sport_name": "跑步機有氧訓練",
-        "occupied_by": "陳小嵐"
-      },
-      "status": "OCCUPIED",
-      "message": "【體能教室進場受限】林家豪 (職安衛管理師) 欲使用「跑步機有氧訓練」（限單人），目前由 陳小嵐 使用中。",
-      "created_at": "2026-11-11T03:50:00.462Z"
-    },
-    {
-      "id": 10,
-      "source": "GYM_DOOR_ENTRY",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-8821",
-        "user": "陳小嵐",
-        "entry_method": "QR_SCAN",
-        "sport_name": "跑步機有氧訓練",
-        "usage_mode": "SINGLE",
-        "qr_code": "CSH-SPORT-TREADMILL"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室掃碼進場】陳小嵐 刷卡並掃描專屬 QR (CSH-SPORT-TREADMILL) 進行「跑步機有氧訓練」，計時展開。",
-      "created_at": "2026-11-11T03:48:32.038Z"
-    },
-    {
-      "id": 9,
-      "source": "GYM_DOOR_EXIT",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "durationMins": 35,
-        "sport_name": "跑步機有氧訓練"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室刷退】林家豪 (職安衛管理師) 完成「跑步機有氧訓練」35 分鐘，點數 +1，露水 +1",
-      "created_at": "2026-11-11T03:46:46.810Z"
-    },
-    {
-      "id": 8,
-      "source": "GYM_DOOR_ENTRY",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "user": "林家豪 (職安衛管理師)",
-        "entry_method": "QR_SCAN",
-        "sport_name": "跑步機有氧訓練",
-        "usage_mode": "SINGLE",
-        "qr_code": "CSH-SPORT-TREADMILL"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室掃碼進場】林家豪 (職安衛管理師) 刷卡並掃描專屬 QR (CSH-SPORT-TREADMILL) 進行「跑步機有氧訓練」，計時展開。",
-      "created_at": "2026-11-11T03:46:37.096Z"
-    },
-    {
-      "id": 7,
-      "source": "GYM_DOOR_EXIT",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "durationMins": 35,
-        "sport_name": "跑步機有氧訓練"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室刷退】林家豪 (職安衛管理師) 完成「跑步機有氧訓練」35 分鐘，點數 +1，露水 +1",
-      "created_at": "2026-11-11T03:46:18.597Z"
-    },
-    {
-      "id": 6,
-      "source": "GYM_DOOR_ENTRY",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "user": "林家豪 (職安衛管理師)",
-        "entry_method": "QR_SCAN",
-        "sport_name": "跑步機有氧訓練",
-        "usage_mode": "SINGLE",
-        "qr_code": "CSH-SPORT-TREADMILL"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室掃碼進場】林家豪 (職安衛管理師) 刷卡並掃描專屬 QR (CSH-SPORT-TREADMILL) 進行「跑步機有氧訓練」，計時展開。",
-      "created_at": "2026-11-11T03:46:14.034Z"
-    },
-    {
-      "id": 5,
-      "source": "GYM_DOOR_EXIT",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "durationMins": 35
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室刷退】林家豪 (職安衛管理師) 運動達 35 分鐘，點數 +1，露水 +1",
-      "created_at": "2026-11-11T03:17:19.088Z"
-    },
-    {
-      "id": 4,
-      "source": "GYM_DOOR_ENTRY",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "user": "林家豪 (職安衛管理師)",
-        "entry_method": "QR_SCAN",
-        "qr_code": "CSH-GYM-QR-MWBJSQRZ-JEOT"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室掃碼進場】林家豪 (職安衛管理師) 刷卡並掃描 QR Code (CSH-GYM-QR-MWBJSQRZ-JEOT) 入場，計時展開。",
-      "created_at": "2026-11-11T03:17:14.808Z"
-    },
-    {
-      "id": 3,
-      "source": "GYM_DOOR_EXIT",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "durationMins": 35
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室刷退】林家豪 (職安衛管理師) 運動達 35 分鐘，點數 +1，露水 +1",
-      "created_at": "2026-11-11T02:15:14.559Z"
-    },
-    {
-      "id": 2,
-      "source": "GYM_DOOR_ENTRY",
-      "raw_payload": {
-        "card_uid": "CARD-CSH-0001",
-        "user": "林家豪 (職安衛管理師)"
-      },
-      "status": "SUCCESS",
-      "message": "【體能教室進場】林家豪 (職安衛管理師) 嗶卡入場，計時展開。",
-      "created_at": "2026-11-11T02:15:02.309Z"
-    },
     {
       "id": 1,
       "source": "POS_RESTAURANT",
@@ -270,103 +127,249 @@
   ],
   "notifications": [
     {
-      "id": "ef685717-7023-4599-b126-5e644519740f",
-      "title": "體能教室・運動計時展開",
-      "message": "您已完成刷卡與 QR Code 掃碼進場（跑步機有氧訓練），運動滿 30 分鐘並刷退將可獲得健康點數 +1。",
-      "type": "info",
+      "id": "d3e05726-c498-48e8-bcee-26ca7e4bcdc9",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:48:32.039Z"
+      "created_at": "2026-11-13T09:09:42.380Z"
     },
     {
-      "id": "fd01481a-e1a5-48ad-8456-d79a77bafcaf",
-      "title": "LINE 智慧通知・行健有成",
-      "message": "恭喜 林家豪 (職安衛管理師) 完成 35 分鐘「跑步機有氧訓練」！健康點數 +1 已入帳。",
-      "type": "sport",
+      "id": "982a22ea-d907-4cd1-ab51-b218e0f5a5b1",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:46:46.810Z"
+      "created_at": "2026-11-13T09:09:39.930Z"
     },
     {
-      "id": "8a06cdfa-46bd-4d0e-ad59-1d95b336e1db",
-      "title": "體能教室・運動計時展開",
-      "message": "您已完成刷卡與 QR Code 掃碼進場（跑步機有氧訓練），運動滿 30 分鐘並刷退將可獲得健康點數 +1。",
-      "type": "info",
+      "id": "78e55c12-a99c-44a1-a07c-858871f15e46",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:46:37.097Z"
+      "created_at": "2026-11-13T09:09:38.383Z"
     },
     {
-      "id": "dd2225ff-e8e1-4cce-b6bb-27364f119d3c",
-      "title": "LINE 智慧通知・行健有成",
-      "message": "恭喜 林家豪 (職安衛管理師) 完成 35 分鐘「跑步機有氧訓練」！健康點數 +1 已入帳。",
-      "type": "sport",
+      "id": "99a27363-305f-4f01-a270-6084718be796",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:46:18.598Z"
+      "created_at": "2026-11-13T09:09:37.395Z"
     },
     {
-      "id": "b0a92673-cd64-4f7b-9d75-8c1276767c17",
-      "title": "體能教室・運動計時展開",
-      "message": "您已完成刷卡與 QR Code 掃碼進場（跑步機有氧訓練），運動滿 30 分鐘並刷退將可獲得健康點數 +1。",
-      "type": "info",
+      "id": "7b813e5c-464d-4ac5-829d-68d41f8773a1",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:46:14.035Z"
+      "created_at": "2026-11-13T09:09:36.316Z"
     },
     {
-      "id": "036b40b8-2d67-42dd-82fb-d5da9669a23d",
-      "title": "LINE 智慧通知・行健有成",
-      "message": "恭喜 林家豪 (職安衛管理師) 完成 35 分鐘體能鍛鍊！健康點數 +1 已入帳。",
-      "type": "sport",
+      "id": "7e6759c8-688f-43f6-8f00-0db54f017db5",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:17:19.088Z"
+      "created_at": "2026-11-13T09:09:35.274Z"
     },
     {
-      "id": "308481a2-5684-4ce8-b440-078dfe3ea7d1",
-      "title": "體能教室・運動計時展開",
-      "message": "您已完成刷卡與 QR Code 掃碼進場，運動滿 30 分鐘並刷退將可獲得健康點數 +1。",
-      "type": "info",
+      "id": "b984fad7-da8e-411b-b88a-60cf8c0c5e41",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T03:17:14.809Z"
+      "created_at": "2026-11-13T09:09:34.381Z"
     },
     {
-      "id": "46692fea-15d1-4964-a8d2-48b52b0ab6bf",
-      "title": "LINE 智慧通知・行健有成",
-      "message": "恭喜 林家豪 (職安衛管理師) 完成 35 分鐘體能鍛鍊！健康點數 +1 已入帳。",
-      "type": "sport",
+      "id": "7728bc31-b2f5-4315-a0b0-89b985e36883",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T02:15:14.560Z"
+      "created_at": "2026-11-13T09:09:33.185Z"
     },
     {
-      "id": "1fa08c25-cc5b-4710-8dd6-cbfe1d72c154",
-      "title": "體能教室・運動計時展開",
-      "message": "您已進入體能教室，運動滿 30 分鐘並刷退將可獲得健康點數 +1。",
-      "type": "info",
+      "id": "fe47730c-5e5a-4deb-8692-0a8afbb537f3",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T02:15:02.310Z"
+      "created_at": "2026-11-13T09:09:32.075Z"
     },
     {
-      "id": "36440987-d83c-4f3c-975f-47b58b694a1e",
-      "title": "竹山秀傳健康銀行・溫馨提醒",
-      "message": "今日已累積 2 滴晨露，別忘了在庭園中為您的若竹輕柔澆灌。",
-      "type": "info",
+      "id": "a95958ea-040d-429c-911d-dcb505722bb9",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
       "is_read": false,
-      "created_at": "2026-11-11T02:14:42.415Z"
+      "created_at": "2026-11-13T09:09:30.957Z"
+    },
+    {
+      "id": "a849e4b4-eabb-4834-b37d-bdd03f869abb",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:29.701Z"
+    },
+    {
+      "id": "69c01e08-044c-4ba2-8270-5b28ae7fa96f",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:26.977Z"
+    },
+    {
+      "id": "dd719548-9c4f-497a-991a-f232dc2b0cf6",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:26.065Z"
+    },
+    {
+      "id": "dd3f0e3b-68a9-4617-a860-8a5a210e7e61",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:26.157Z"
+    },
+    {
+      "id": "d8455279-61dc-4a52-9295-eddffef722bd",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:25.390Z"
+    },
+    {
+      "id": "40a55b75-971b-44b7-8667-060dd62292f7",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:24.504Z"
+    },
+    {
+      "id": "8537f8af-3a36-4de0-a5de-8781260fb614",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:23.723Z"
+    },
+    {
+      "id": "ca412da7-0ca5-4fd7-9dcc-fd19cb53ae1b",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:22.974Z"
+    },
+    {
+      "id": "ab5ef69c-353f-465c-9d24-5415a67045a9",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:21.484Z"
+    },
+    {
+      "id": "b6511577-0100-4b59-899f-bc6a4b8d406e",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:20.660Z"
+    },
+    {
+      "id": "d806d34c-6638-48ef-b896-37b068ebe6b2",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:19.786Z"
+    },
+    {
+      "id": "cfd627e1-c739-4570-af91-61cf78603808",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:18.823Z"
+    },
+    {
+      "id": "7f944481-2db2-492b-889f-3cd8a0d7a478",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:17.999Z"
+    },
+    {
+      "id": "02b86de2-2b3f-4193-9b09-489224caf140",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:17.239Z"
+    },
+    {
+      "id": "0e46bcfc-b363-4148-bb76-16a709870331",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:15.438Z"
+    },
+    {
+      "id": "cd7a6c02-33a3-44f6-9b18-fcd5b7ee2a3c",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:13.336Z"
+    },
+    {
+      "id": "73ebcffa-4a87-4a60-b5a0-37e0d8372dcd",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:11.079Z"
+    },
+    {
+      "id": "c25572bb-0aa0-4d10-8c44-cd6d46a606c5",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:09.824Z"
+    },
+    {
+      "id": "a358f868-802e-46ab-a8c6-6c3c89344aea",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:08.523Z"
+    },
+    {
+      "id": "d4919634-fd0b-485d-8cfb-cbeb19a9ba46",
+      "title": "庭園微風・日常滋養",
+      "message": "已完成輕觸餵養，小貓獲得 +10 點成長養分！",
+      "type": "success",
+      "is_read": false,
+      "created_at": "2026-11-13T09:09:07.307Z"
     }
   ],
-  "gym_sessions": {
-    "CARD-CSH-8821": {
-      "card_uid": "CARD-CSH-8821",
-      "user_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-      "user_name": "陳小嵐",
-      "start_time": "2026-11-11T03:48:32.036Z",
-      "terminal": "體能教室 A 區",
-      "entry_method": "QR_SCAN",
-      "qr_code": "CSH-SPORT-TREADMILL",
-      "sport_id": "sport-treadmill",
-      "sport_name": "跑步機有氧訓練",
-      "usage_mode": "SINGLE",
-      "min_duration_mins": 30,
-      "reward_points": 1,
-      "reward_dew": 1
-    }
-  },
+  "gym_sessions": {},
+  "gym_qr_tokens": {},
+  "sport_daily_usage": {},
   "habits_status": {
     "a1b2c3d4-e5f6-7890-abcd-ef1234567890": {
       "vegetarian_today": false,
@@ -376,10 +379,6 @@
       "education_enrolled": true,
       "checkup_completed": true,
       "cancer_screen_completed": true
-    },
-    "b2c3d4e5-f6a7-8901-bcde-f12345678901": {
-      "gym_today": true,
-      "gym_time": "35 分鐘"
     }
   },
   "catalog_items": [
@@ -393,8 +392,8 @@
       "stock": 100,
       "is_active": true,
       "description": "憑 QR Code 於醫院員工餐廳結帳時折抵 50 元消費，當日現折。",
-      "created_at": "2026-11-11T02:24:26.437Z",
-      "updated_at": "2026-11-11T02:24:26.437Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "towel-80",
@@ -406,8 +405,8 @@
       "stock": 50,
       "is_active": true,
       "description": "100% 純棉雙面微孔吸水，透氣速乾，附秀傳綠葉刺繡，體能運動良伴。",
-      "created_at": "2026-11-11T02:24:26.437Z",
-      "updated_at": "2026-11-11T02:24:26.437Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "oolong-tea-100",
@@ -419,8 +418,8 @@
       "stock": 40,
       "is_active": true,
       "description": "嚴選竹山大鞍高山茶園手採高山茶，清香甘醇，解熱生津。",
-      "created_at": "2026-11-11T02:24:26.437Z",
-      "updated_at": "2026-11-11T02:24:26.437Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "massage-150",
@@ -432,130 +431,10 @@
       "stock": 20,
       "is_active": true,
       "description": "由院內身心健康中心專業芳療放鬆空間提供 30 分鐘頌缽音療放鬆。",
-      "created_at": "2026-11-11T02:24:26.437Z",
-      "updated_at": "2026-11-11T02:24:26.437Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     }
   ],
-  "audit_logs": [
-    {
-      "id": "25138b06-8bc9-4737-9940-5b550e3e926e",
-      "actor": "林家豪 (職安衛管理師) (A0001)",
-      "action": "CREATE_USER",
-      "target_type": "USER",
-      "target_id": "A001",
-      "reason": "新增員工 張凱程 (資訊室)",
-      "before_val": null,
-      "after_val": {
-        "employee_no": "A001",
-        "role": "ADMIN",
-        "initial_points": 100
-      },
-      "created_at": "2026-11-11T02:44:04.581Z"
-    },
-    {
-      "id": "1f8a8998-d852-49fb-b93f-976ddf625f8e",
-      "actor": "林家豪 (職安衛管理師) (A0001)",
-      "action": "DELETE_CATALOG_ITEM",
-      "target_type": "CATALOG",
-      "target_id": "item-mwbhxdn0-857",
-      "reason": "刪除日嚐好物「測試竹山茶葉蛋券」",
-      "before_val": {
-        "name": "測試竹山茶葉蛋券",
-        "points": 20
-      },
-      "after_val": null,
-      "created_at": "2026-11-11T02:24:43.622Z"
-    },
-    {
-      "id": "48f0d2fa-647b-4a78-8c9d-def71a4bb20b",
-      "actor": "林家豪 (職安衛管理師) (A0001)",
-      "action": "UPDATE_CATALOG_ITEM",
-      "target_type": "CATALOG",
-      "target_id": "item-mwbhxdn0-857",
-      "reason": "更新日嚐好物「測試竹山茶葉蛋券」",
-      "before_val": {
-        "name": "測試竹山茶葉蛋券",
-        "points": 15,
-        "stock": 30,
-        "is_active": true
-      },
-      "after_val": {
-        "name": "測試竹山茶葉蛋券",
-        "points": 20,
-        "stock": 30,
-        "is_active": false
-      },
-      "created_at": "2026-11-11T02:24:43.613Z"
-    },
-    {
-      "id": "eaa52588-6c8c-47d6-85d9-9d56d6bc3445",
-      "actor": "林家豪 (職安衛管理師) (A0001)",
-      "action": "CREATE_CATALOG_ITEM",
-      "target_type": "CATALOG",
-      "target_id": "item-mwbhxdn0-857",
-      "reason": "新增日嚐好物「測試竹山茶葉蛋券」",
-      "before_val": null,
-      "after_val": {
-        "name": "測試竹山茶葉蛋券",
-        "points": 15,
-        "stock": 30
-      },
-      "created_at": "2026-11-11T02:24:43.598Z"
-    }
-  ],
-  "gym_qr_tokens": {
-    "CSH-GYM-QR-MWBJSQRZ-JEOT": {
-      "qr_code": "CSH-GYM-QR-MWBJSQRZ-JEOT",
-      "card_uid": "CARD-CSH-0001",
-      "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "employee_no": "A0001",
-      "gate_id": "GYM-GATE-01",
-      "used": true,
-      "expires_at": "2026-11-11T03:22:06.575Z",
-      "created_at": "2026-11-11T03:17:06.575Z",
-      "used_at": "2026-11-11T03:17:14.807Z"
-    },
-    "CSH-GYM-QR-MWBJTN76-H1WZ": {
-      "qr_code": "CSH-GYM-QR-MWBJTN76-H1WZ",
-      "card_uid": "CARD-CSH-0001",
-      "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "employee_no": "A0001",
-      "gate_id": "GYM-GATE-01",
-      "used": false,
-      "expires_at": "2026-11-11T03:22:48.594Z",
-      "created_at": "2026-11-11T03:17:48.594Z"
-    },
-    "CSH-GYM-QR-MWBJTW55-3T9U": {
-      "qr_code": "CSH-GYM-QR-MWBJTW55-3T9U",
-      "card_uid": "CARD-CSH-0001",
-      "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "employee_no": "A0001",
-      "gate_id": "GYM-GATE-01",
-      "used": false,
-      "expires_at": "2026-11-11T03:23:00.185Z",
-      "created_at": "2026-11-11T03:18:00.185Z"
-    },
-    "CSH-GYM-QR-MWBKANG6-K32P": {
-      "qr_code": "CSH-GYM-QR-MWBKANG6-K32P",
-      "card_uid": "CARD-CSH-0001",
-      "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "employee_no": "A0001",
-      "gate_id": "GYM-GATE-01",
-      "used": false,
-      "expires_at": "2026-11-11T03:36:02.070Z",
-      "created_at": "2026-11-11T03:31:02.070Z"
-    },
-    "CSH-GYM-QR-MWBKAPA7-7PJZ": {
-      "qr_code": "CSH-GYM-QR-MWBKAPA7-7PJZ",
-      "card_uid": "CARD-CSH-0001",
-      "user_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-      "employee_no": "A0001",
-      "gate_id": "GYM-GATE-01",
-      "used": false,
-      "expires_at": "2026-11-11T03:36:04.447Z",
-      "created_at": "2026-11-11T03:31:04.447Z"
-    }
-  },
   "sport_items": [
     {
       "id": "sport-treadmill",
@@ -566,13 +445,13 @@
       "reward_points": 1,
       "reward_dew": 1,
       "icon": "🏃",
-      "is_active": true,
-      "description": "配備心率監測跑步機，持續慢跑或快走達標即可獲健康點數與露水。",
-      "created_at": "2026-11-11T03:35:24.139Z",
-      "updated_at": "2026-11-11T03:35:24.139Z",
       "qr_code": "CSH-SPORT-TREADMILL",
       "usage_mode": "SINGLE",
-      "daily_limit": 1
+      "daily_limit": 1,
+      "is_active": true,
+      "description": "配備心率監測跑步機，持續慢跑或快走達標即可獲健康點數與露水。",
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "sport-strength",
@@ -583,13 +462,13 @@
       "reward_points": 1,
       "reward_dew": 1,
       "icon": "🏋️",
-      "is_active": true,
-      "description": "啞鈴與多功能肌力訓練器材，強化核心與上下肢肌耐力。",
-      "created_at": "2026-11-11T03:35:24.139Z",
-      "updated_at": "2026-11-11T03:35:24.139Z",
       "qr_code": "CSH-SPORT-STRENGTH",
       "usage_mode": "MULTI",
-      "daily_limit": 1
+      "daily_limit": 1,
+      "is_active": true,
+      "description": "啞鈴與多功能肌力訓練器材，強化核心與上下肢肌耐力。",
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "sport-cycling",
@@ -600,13 +479,13 @@
       "reward_points": 1,
       "reward_dew": 1,
       "icon": "🚴",
-      "is_active": true,
-      "description": "室內有氧飛輪踩踏訓練，有效提升心肺適能與燃脂效率。",
-      "created_at": "2026-11-11T03:35:24.139Z",
-      "updated_at": "2026-11-11T03:35:24.139Z",
       "qr_code": "CSH-SPORT-CYCLING",
       "usage_mode": "MULTI",
-      "daily_limit": 1
+      "daily_limit": 1,
+      "is_active": true,
+      "description": "室內有氧飛輪踩踏訓練，有效提升心肺適能與燃脂效率。",
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "sport-yoga",
@@ -617,16 +496,15 @@
       "reward_points": 1,
       "reward_dew": 1,
       "icon": "🧘",
-      "is_active": true,
-      "description": "溫和伸展肩頸與下背肌群，舒緩醫護輪班累積之身心疲勞。",
-      "created_at": "2026-11-11T03:35:24.139Z",
-      "updated_at": "2026-11-11T03:35:24.139Z",
       "qr_code": "CSH-SPORT-YOGA",
       "usage_mode": "MULTI",
-      "daily_limit": 1
+      "daily_limit": 1,
+      "is_active": true,
+      "description": "溫和伸展肩頸與下背肌群，舒緩醫護輪班累積之身心疲勞。",
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     }
   ],
-  "sport_daily_usage": {},
   "habit_tasks": [
     {
       "id": "task-vege",
@@ -643,8 +521,8 @@
       "pending_status_text": "尚未感應刷卡",
       "default_completed_at": "12:15",
       "is_active": true,
-      "created_at": "2026-11-12T02:22:44.481Z",
-      "updated_at": "2026-11-12T02:22:44.481Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "task-edu",
@@ -661,8 +539,8 @@
       "pending_status_text": "點擊查看本月課表",
       "default_completed_at": "10/24 14:00",
       "is_active": true,
-      "created_at": "2026-11-12T02:22:44.481Z",
-      "updated_at": "2026-11-12T02:22:44.481Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "task-checkup",
@@ -679,8 +557,8 @@
       "pending_status_text": "檢驗科查核中",
       "default_completed_at": "10/15",
       "is_active": true,
-      "created_at": "2026-11-12T02:22:44.481Z",
-      "updated_at": "2026-11-12T02:22:44.481Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
     },
     {
       "id": "task-gym",
@@ -697,8 +575,80 @@
       "pending_status_text": "尚未展開運動",
       "default_completed_at": null,
       "is_active": true,
-      "created_at": "2026-11-12T02:22:44.481Z",
-      "updated_at": "2026-11-12T02:22:44.481Z"
+      "created_at": "2026-11-13T08:58:42.615Z",
+      "updated_at": "2026-11-13T08:58:42.615Z"
+    }
+  ],
+  "audit_logs": [
+    {
+      "id": "459371f2-6160-45b1-a033-93cb7bc969dc",
+      "actor": "林家豪 (職安衛管理師) (A0001)",
+      "action": "ADJUST_USER_TREE",
+      "target_type": "TREE",
+      "target_id": "E2108",
+      "reason": "管理員測試設定調整露水與經驗值",
+      "before_val": {
+        "current_level": 2,
+        "total_exp": 100,
+        "pending_dew": 0
+      },
+      "after_val": {
+        "current_level": 1,
+        "total_exp": 0,
+        "pending_dew": 500
+      },
+      "created_at": "2026-11-13T09:04:32.841Z"
+    },
+    {
+      "id": "d46fb437-960d-4ec2-ac33-4b0ab7ed0330",
+      "actor": "林家豪 (職安衛管理師) (A0001)",
+      "action": "ADJUST_USER_POINTS",
+      "target_type": "USER",
+      "target_id": "E2108",
+      "reason": "管理員測試設定調整點數 (pt)",
+      "before_val": {
+        "balance": 320
+      },
+      "after_val": {
+        "balance": 500,
+        "delta": 180
+      },
+      "created_at": "2026-11-13T09:03:49.538Z"
+    },
+    {
+      "id": "b66d58b7-00a3-460a-9d96-1769df87845d",
+      "actor": "林家豪 (職安衛管理師) (A0001)",
+      "action": "ADJUST_USER_TREE",
+      "target_type": "TREE",
+      "target_id": "E2108",
+      "reason": "管理員測試設定調整露水與經驗值",
+      "before_val": {
+        "current_level": 2,
+        "total_exp": 140,
+        "pending_dew": 0
+      },
+      "after_val": {
+        "current_level": 1,
+        "total_exp": 0,
+        "pending_dew": 10
+      },
+      "created_at": "2026-11-13T09:03:49.535Z"
+    },
+    {
+      "id": "18f87f65-b625-4812-9fc0-9add56d72225",
+      "actor": "林家豪 (職安衛管理師) (A0001)",
+      "action": "ADJUST_USER_POINTS",
+      "target_type": "USER",
+      "target_id": "E2108",
+      "reason": "職安衛健康活動加點獎勵",
+      "before_val": {
+        "balance": 120
+      },
+      "after_val": {
+        "balance": 320,
+        "delta": 200
+      },
+      "created_at": "2026-11-13T08:59:31.131Z"
     }
   ]
 }

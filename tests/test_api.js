@@ -465,6 +465,79 @@ async function runTests() {
     });
     assert(deleteHabitRes.status === 200, 'Admin deleted custom habit task');
 
+    // Test 11: Default Bamboo & Companion Re-selection Unlocked at Lv.5
+    console.log('\n11. Default Bamboo & Companion Re-selection at Lv.5:');
+    const freshEmpNo = `T${Date.now().toString().slice(-5)}`;
+    await request('/api/v1/admin/users', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({
+        employee_no: freshEmpNo,
+        name: '夥伴測試員',
+        dept_code: '測試科',
+        role: 'STAFF'
+      })
+    });
+    const freshLogin = await request('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ employee_no: freshEmpNo, password: 'csh1234' })
+    });
+    const freshHeaders = { Authorization: `Bearer ${freshLogin.data.data.token}` };
+
+    const freshDashInitial = await request('/api/v1/tree/dashboard', { headers: freshHeaders });
+    assert(
+      freshDashInitial.status === 200 &&
+        freshDashInitial.data.data?.tree?.companion_type === 'BAMBOO' &&
+        freshDashInitial.data.data?.tree?.can_reselect_companion === false,
+      'Default companion is BAMBOO and re-selection is locked before Lv.5'
+    );
+
+    const lockedCompanionRes = await request('/api/v1/tree/companion', {
+      method: 'POST',
+      headers: freshHeaders,
+      body: JSON.stringify({ companion_type: 'CHICK' })
+    });
+    assert(lockedCompanionRes.status === 403, 'Companion re-selection blocked with 403 before reaching Lv.5');
+
+    const invalidCompanionRes = await request('/api/v1/tree/companion', {
+      method: 'POST',
+      headers: freshHeaders,
+      body: JSON.stringify({ companion_type: 'DRAGON' })
+    });
+    assert(invalidCompanionRes.status === 400, 'Invalid companion_type rejected with 400');
+
+    await request('/api/v1/admin/set-tree-state', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ level: 5, exp: 520, dew: 2 })
+    });
+
+    const selectChickRes = await request('/api/v1/tree/companion', {
+      method: 'POST',
+      headers: adminHeaders,
+      body: JSON.stringify({ companion_type: 'CHICK' })
+    });
+    assert(
+      selectChickRes.status === 200 &&
+        selectChickRes.data.data?.companion_type === 'CHICK' &&
+        selectChickRes.data.data?.current_level === 1 &&
+        selectChickRes.data.data?.current_exp === 0 &&
+        selectChickRes.data.data?.can_reselect_companion === true,
+      'User unlocked and selected CHICK companion after reaching Lv.5, resetting to Lv.1 (0 EXP)'
+    );
+
+    const dashAfterCompanion = await request('/api/v1/tree/dashboard', { headers: adminHeaders });
+    assert(
+      dashAfterCompanion.status === 200 &&
+        dashAfterCompanion.data.data?.tree?.companion_type === 'CHICK' &&
+        dashAfterCompanion.data.data?.tree?.current_level === 1 &&
+        dashAfterCompanion.data.data?.tree?.current_exp === 0 &&
+        dashAfterCompanion.data.data?.tree?.level_name === '破殼小雞' &&
+        dashAfterCompanion.data.data?.tree?.can_reselect_companion === true &&
+        dashAfterCompanion.data.data?.tree?.companion_label === '小雞',
+      'Dashboard reflects reset CHICK Lv.1 (破殼小雞, 0 EXP) and Lv.5 unlock flag'
+    );
+
     console.log(`\n=== Test Results: ${passed} Passed, ${failed} Failed ===`);
     process.exit(failed > 0 ? 1 : 0);
   } catch (err) {

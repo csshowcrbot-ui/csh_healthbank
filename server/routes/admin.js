@@ -363,8 +363,11 @@ router.post('/users/:id/adjust-tree', (req, res) => {
     const { exp, dew } = req.body || {};
     if (exp !== undefined && !Number.isNaN(Number(exp))) {
       tree.total_exp = Math.max(0, Number(exp));
-      const info = getTreeLevelInfo(tree.total_exp);
+      const info = getTreeLevelInfo(tree.total_exp, tree.companion_type || 'BAMBOO');
       tree.current_level = info.level;
+      if (info.level >= 5) {
+        tree.has_reached_lv5 = true;
+      }
     }
     if (dew !== undefined && !Number.isNaN(Number(dew))) {
       tree.pending_dew = Math.max(0, Number(dew));
@@ -1273,9 +1276,13 @@ router.post('/set-tree-state', (req, res) => {
     const { level = 1, exp = 0, dew = 99 } = req.body;
     const user = db.getUser(req.user?.id);
     const tree = db.getTreeStatus(user.id);
-    tree.current_level = Number(level);
-    tree.total_exp = Number(exp);
-    tree.pending_dew = Number(dew);
+    tree.total_exp = Math.max(0, Number(exp));
+    const info = getTreeLevelInfo(tree.total_exp, tree.companion_type || 'BAMBOO');
+    tree.current_level = Math.max(Number(level), info.level);
+    if (tree.current_level >= 5 || tree.total_exp >= 501) {
+      tree.has_reached_lv5 = true;
+    }
+    tree.pending_dew = Math.max(0, Number(dew));
     tree.updated_at = new Date().toISOString();
     db.save();
     return res.json({

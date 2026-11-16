@@ -7,6 +7,64 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_FILE = path.join(__dirname, 'data.json');
 
+// Companion species definitions for Zen Garden nurturing
+export const COMPANION_DEFINITIONS = {
+  BAMBOO: {
+    key: 'BAMBOO',
+    label: '竹子',
+    icon: '🎋',
+    motto: '一滴一葉，日常滋養',
+    levels: {
+      1: { name: '破土嫩芽', description: '剛破土而出的竹筍新芽，帶著初生的晶瑩晨露。' },
+      2: { name: '茁壯若竹', description: '青翠修長的小竹，枝葉迎風舒展，展現生命堅韌。' },
+      3: { name: '茂盛成樹', description: '綠蔭成蓋，枝繁葉茂，為過客送來滿園寧靜微風。' },
+      4: { name: '開花之樹', description: '枝頭綴滿恬淡清芬的和風小白花，芬芳四溢。' },
+      5: { name: '結實金樹', description: '碩果累累的金色智慧樹，成就身心雙向圓滿。' }
+    }
+  },
+  CHICK: {
+    key: 'CHICK',
+    label: '小雞',
+    icon: '🐥',
+    motto: '一啄一飲，朝氣相伴',
+    levels: {
+      1: { name: '破殼小雞', description: '剛探出蛋殼的鵝黃小雞，正好奇張望溫暖的世界。' },
+      2: { name: '絨毛小雞', description: '圓滾滾的黃色絨毛小雞，步伐輕快地陪伴在側。' },
+      3: { name: '活潑小雞', description: '戴著翠綠小領巾的小雞，元氣滿滿地拍動翅膀。' },
+      4: { name: '冠羽金雞', description: '羽色漸成金燦光澤，在和風落櫻下昂首啼唱。' },
+      5: { name: '福氣鳳雛', description: '散發溫潤金光的祥瑞鳳雛，守護著您每一天的健康。' }
+    }
+  },
+  PUPPY: {
+    key: 'PUPPY',
+    label: '小狗',
+    icon: '🐶',
+    motto: '一步一印，忠實相守',
+    levels: {
+      1: { name: '初生奶狗', description: '蜷縮在坐墊上的小奶狗，安靜地等待您的輕柔照料。' },
+      2: { name: '搖尾小狗', description: '豎起小耳朵、開心搖著尾巴的小柴犬，眼神清澈。' },
+      3: { name: '忠實柴犬', description: '繫上竹綠方巾的元氣柴犬，精神抖擻地陪伴漫步。' },
+      4: { name: '守護犬君', description: '穩重又溫柔的犬君，靜靜守護醫護忙碌後的片刻寧靜。' },
+      5: { name: '金徽福犬', description: '佩戴金色招福鈴鐺的福犬，象徵健康平安與雙向圓滿。' }
+    }
+  },
+  KITTEN: {
+    key: 'KITTEN',
+    label: '小貓',
+    icon: '🐱',
+    motto: '一呼一吸，靜心相依',
+    levels: {
+      1: { name: '懵懂奶貓', description: '縮成一小團的軟萌奶貓，在陽光下發出輕輕呼嚕聲。' },
+      2: { name: '好奇小貓', description: '歪著頭眨眨眼的小花貓，對庭園裡的一草一木充滿好奇。' },
+      3: { name: '優雅花貓', description: '繫著和風鈴鐺的優雅花貓，姿態從容地端坐庭院。' },
+      4: { name: '靜心貓仙', description: '櫻花伴舞下的靈巧貓仙，為您帶來平靜與療癒氣息。' },
+      5: { name: '招福金貓', description: '閃耀金輝的招福金貓，將您的每一份善意化為圓滿福氣。' }
+    }
+  }
+};
+
+export const ALLOWED_COMPANIONS = Object.keys(COMPANION_DEFINITIONS);
+
 // Level definitions for tree_status
 export const TREE_LEVELS = [
   { level: 1, name: '破土嫩芽', minExp: 0, maxExp: 50, description: '剛破土而出的竹筍新芽，帶著初生的晶瑩晨露。' },
@@ -17,28 +75,39 @@ export const TREE_LEVELS = [
 ];
 
 // Helper to calculate tree level from totalExp
-export function getTreeLevelInfo(totalExp) {
+export function getTreeLevelInfo(totalExp, companionType = 'BAMBOO') {
+  const companion = COMPANION_DEFINITIONS[companionType] || COMPANION_DEFINITIONS.BAMBOO;
   for (let i = TREE_LEVELS.length - 1; i >= 0; i--) {
     if (totalExp >= TREE_LEVELS[i].minExp) {
       const current = TREE_LEVELS[i];
       const next = TREE_LEVELS[i + 1] || null;
+      const customMeta = companion.levels[current.level];
       return {
         level: current.level,
-        levelName: current.name,
+        levelName: customMeta?.name || current.name,
         currentExp: totalExp,
         nextLevelExp: next ? next.minExp : current.maxExp,
-        description: current.description,
-        isMaxLevel: !next
+        description: customMeta?.description || current.description,
+        isMaxLevel: !next,
+        companionType: companion.key,
+        companionLabel: companion.label,
+        companionIcon: companion.icon,
+        companionMotto: companion.motto
       };
     }
   }
+  const firstMeta = companion.levels[1];
   return {
     level: 1,
-    levelName: TREE_LEVELS[0].name,
+    levelName: firstMeta?.name || TREE_LEVELS[0].name,
     currentExp: totalExp,
     nextLevelExp: TREE_LEVELS[1].minExp,
-    description: TREE_LEVELS[0].description,
-    isMaxLevel: false
+    description: firstMeta?.description || TREE_LEVELS[0].description,
+    isMaxLevel: false,
+    companionType: companion.key,
+    companionLabel: companion.label,
+    companionIcon: companion.icon,
+    companionMotto: companion.motto
   };
 }
 
@@ -290,6 +359,8 @@ function getInitialData() {
     tree_status: {
       [defaultUserId]: {
         user_id: defaultUserId,
+        companion_type: 'BAMBOO',
+        has_reached_lv5: false,
         current_level: 2,
         total_exp: 120,
         pending_dew: 2, // 2 drops waiting
@@ -508,6 +579,8 @@ class Database {
     if (!this.data.tree_status[userId]) {
       this.data.tree_status[userId] = {
         user_id: userId,
+        companion_type: 'BAMBOO',
+        has_reached_lv5: false,
         current_level: 1,
         total_exp: 0,
         pending_dew: 0,
@@ -535,8 +608,11 @@ class Database {
     tree.last_watered_at = new Date().toISOString();
     tree.updated_at = new Date().toISOString();
 
-    const levelInfo = getTreeLevelInfo(tree.total_exp);
+    const levelInfo = getTreeLevelInfo(tree.total_exp, tree.companion_type || 'BAMBOO');
     tree.current_level = levelInfo.level;
+    if (levelInfo.level >= 5) {
+      tree.has_reached_lv5 = true;
+    }
 
     const isLevelUp = tree.current_level > oldLevel;
     this.save();
