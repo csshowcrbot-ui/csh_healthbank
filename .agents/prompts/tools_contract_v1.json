@@ -1,0 +1,456 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-23",
+  "owner": "architect",
+  "governance_policy": {
+    "max_steps": 3,
+    "default_timeout_ms": 3000,
+    "user_id_injection": "server_enforced_from_jwt",
+    "tier2_tools_exposed_to_llm": false,
+    "admin_write_tools_exposed_to_llm": false,
+    "hitl_token_ttl_seconds": 300
+  },
+  "tools": [
+    {
+      "name": "get_my_dashboard",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "self:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "查詢目前登入者本人之健康點數餘額、等值生活金、健康樹等級、經驗差額、待領露水、Lv.5 夥伴解鎖狀態與是否達前山基金會捐贈門檻。強制綁定 JWT user_id，不回傳 card_uid 或 line_user_id。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["points", "tree", "charity_eligible"],
+        "properties": {
+          "points": {
+            "type": "object",
+            "required": ["current_balance", "cash_equivalent"],
+            "properties": {
+              "current_balance": { "type": "number" },
+              "cash_equivalent": { "type": "number" }
+            }
+          },
+          "tree": {
+            "type": "object",
+            "required": ["companion_type", "companion_label", "current_level", "level_name", "current_exp", "next_level_exp", "exp_to_next_level", "pending_dew", "can_reselect_companion"],
+            "properties": {
+              "companion_type": { "type": "string" },
+              "companion_label": { "type": "string" },
+              "current_level": { "type": "integer" },
+              "level_name": { "type": "string" },
+              "current_exp": { "type": "number" },
+              "next_level_exp": { "type": "number" },
+              "exp_to_next_level": { "type": "number" },
+              "pending_dew": { "type": "integer" },
+              "can_reselect_companion": { "type": "boolean" }
+            }
+          },
+          "charity_eligible": { "type": "boolean" },
+          "points_needed_for_charity": { "type": "number" }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED", "INTERNAL_ERROR"]
+    },
+    {
+      "name": "get_my_ledger_summary",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "self:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "查詢目前登入者本人最近 N 筆點數雙重記帳異動摘要。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["current_balance", "entries"],
+        "properties": {
+          "current_balance": { "type": "number" },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["transaction_type", "points", "balance_snapshot", "notes", "created_at"],
+              "properties": {
+                "transaction_type": { "type": "string" },
+                "points": { "type": "number" },
+                "balance_snapshot": { "type": "number" },
+                "notes": { "type": "string" },
+                "created_at": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED", "INVALID_PARAMS"]
+    },
+    {
+      "name": "get_today_tasks",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "self:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "查詢目前登入者本人今日所有啟用中之日常修養任務、完成狀態與獎勵點數/露水。不執行任何打卡寫入。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["completed_count", "pending_count", "tasks"],
+        "properties": {
+          "completed_count": { "type": "integer" },
+          "pending_count": { "type": "integer" },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "category", "title", "points_reward", "dew_reward", "is_completed", "status_text"],
+              "properties": {
+                "id": { "type": "string" },
+                "category": { "type": "string" },
+                "title": { "type": "string" },
+                "points_reward": { "type": "number" },
+                "dew_reward": { "type": "number" },
+                "is_completed": { "type": "boolean" },
+                "status_text": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED"]
+    },
+    {
+      "name": "get_sports_status",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "sports:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "查詢體能教室啟用運動項目、單/多人使用模式、即時是否佔用中、達標分鐘數與本人今日剩餘可使用次數。嚴禁回傳佔用者姓名或卡號。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "可選運動名稱關鍵字（如：跑步機、瑜珈）"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["sports"],
+        "properties": {
+          "sports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "location", "usage_mode", "is_occupied", "active_users_count", "daily_limit", "user_today_usage", "remaining_today", "min_duration_mins", "reward_points", "reward_dew"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "location": { "type": "string" },
+                "usage_mode": { "type": "string", "enum": ["SINGLE", "MULTI"] },
+                "is_occupied": { "type": "boolean" },
+                "active_users_count": { "type": "integer" },
+                "daily_limit": { "type": "integer" },
+                "user_today_usage": { "type": "integer" },
+                "remaining_today": { "type": ["integer", "null"] },
+                "min_duration_mins": { "type": "integer" },
+                "reward_points": { "type": "number" },
+                "reward_dew": { "type": "number" }
+              }
+            }
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED"]
+    },
+    {
+      "name": "get_catalog_items",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "catalog:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "查詢啟用中之日嚐好物目錄、所需點數、庫存與目前登入者是否可兌換。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "affordable_only": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["current_balance", "items"],
+        "properties": {
+          "current_balance": { "type": "number" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "points", "cash_value", "category", "stock", "can_afford"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "points": { "type": "number" },
+                "cash_value": { "type": "number" },
+                "category": { "type": "string" },
+                "stock": { "type": "integer" },
+                "can_afford": { "type": "boolean" },
+                "description": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED"]
+    },
+    {
+      "name": "get_my_vouchers",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "self:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "查詢目前登入者本人之日嚐好物兌換票券與前山基金會愛心捐贈紀錄。",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ALL", "ACTIVE", "USED", "DONATED"],
+            "default": "ALL"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["records"],
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "item_name", "deducted_points", "actual_cash_value", "status", "created_at"],
+              "properties": {
+                "type": { "type": "string" },
+                "item_name": { "type": "string" },
+                "deducted_points": { "type": "number" },
+                "actual_cash_value": { "type": "number" },
+                "status": { "type": "string" },
+                "created_at": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED", "INVALID_PARAMS"]
+    },
+    {
+      "name": "search_healthbank_knowledge",
+      "tier": "TIER_0",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "rag:read",
+      "idempotent": true,
+      "timeout_ms": 3000,
+      "description": "檢索竹山秀傳健康銀行院內規則（點數核算、四癌篩檢、蔬食日、體能教室、前山基金會配對）與一般職安衛舒壓衛教知識庫，回傳含來源標記之 Top-K 片段。",
+      "input_schema": {
+        "type": "object",
+        "required": ["query"],
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 3
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["chunks"],
+        "properties": {
+          "chunks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["doc_id", "title", "section", "updated_at", "excerpt", "score"],
+              "properties": {
+                "doc_id": { "type": "string" },
+                "title": { "type": "string" },
+                "section": { "type": "string" },
+                "updated_at": { "type": "string" },
+                "excerpt": { "type": "string" },
+                "score": { "type": "number" }
+              }
+            }
+          }
+        }
+      },
+      "error_codes": ["INVALID_PARAMS"]
+    },
+    {
+      "name": "create_redemption_draft",
+      "tier": "TIER_1",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "redemption:draft",
+      "idempotent": false,
+      "timeout_ms": 3000,
+      "description": "草擬日嚐好物兌換單並簽發短時效一次性 HITL confirmation_token。前置校驗商品上架、庫存與餘額，絕不執行實際扣點或扣庫存。",
+      "input_schema": {
+        "type": "object",
+        "required": ["item_id"],
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["draft_card"],
+        "properties": {
+          "draft_card": {
+            "type": "object",
+            "required": ["confirmation_token", "action_type", "tier", "title", "summary", "details", "expires_at"]
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED", "ITEM_NOT_FOUND", "OUT_OF_STOCK", "INSUFFICIENT_BALANCE"]
+    },
+    {
+      "name": "create_charity_donation_draft",
+      "tier": "TIER_1",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "charity:draft",
+      "idempotent": false,
+      "timeout_ms": 3000,
+      "description": "草擬前山基金會愛心倍增代捐單並簽發短時效一次性 HITL confirmation_token。前置校驗捐贈點數須為 100 之正整數倍且餘額足夠，絕不執行實際扣點。",
+      "input_schema": {
+        "type": "object",
+        "required": ["points_to_donate"],
+        "additionalProperties": false,
+        "properties": {
+          "project_code": {
+            "type": "string",
+            "default": "QIAN_SHAN_2026"
+          },
+          "points_to_donate": {
+            "type": "integer",
+            "minimum": 100,
+            "multipleOf": 100
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["draft_card"],
+        "properties": {
+          "draft_card": {
+            "type": "object",
+            "required": ["confirmation_token", "action_type", "tier", "title", "summary", "details", "expires_at"]
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED", "INVALID_DONATION_UNIT", "INSUFFICIENT_BALANCE"]
+    },
+    {
+      "name": "create_companion_switch_draft",
+      "tier": "TIER_1",
+      "allowed_roles": ["STAFF", "ADMIN"],
+      "scope": "tree:draft",
+      "idempotent": false,
+      "timeout_ms": 3000,
+      "description": "草擬 Lv.5 解鎖後之庭園夥伴切換確認單並簽發短時效一次性 HITL confirmation_token。前置校驗已達 Lv.5 與夥伴類型有效，明確標示經驗將歸零重練至 Lv.1。",
+      "input_schema": {
+        "type": "object",
+        "required": ["companion_type"],
+        "additionalProperties": false,
+        "properties": {
+          "companion_type": {
+            "type": "string",
+            "enum": ["BAMBOO", "CHICK", "PUPPY", "KITTEN"]
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": ["draft_card"],
+        "properties": {
+          "draft_card": {
+            "type": "object",
+            "required": ["confirmation_token", "action_type", "tier", "title", "summary", "details", "expires_at"]
+          }
+        }
+      },
+      "error_codes": ["UNAUTHORIZED", "COMPANION_LOCKED", "INVALID_COMPANION_TYPE"]
+    }
+  ],
+  "prohibited_agent_actions": {
+    "tier2_confirm_only": [
+      {
+        "action_type": "REDEEM_COUPON",
+        "execution_endpoint": "POST /api/v1/ai/confirm",
+        "reason": "涉及實際點數扣除與庫存扣減，須經不可繞過 HITL confirmation_token 驗證"
+      },
+      {
+        "action_type": "CHARITY_DONATE",
+        "execution_endpoint": "POST /api/v1/ai/confirm",
+        "reason": "涉及不可逆扣點與醫院 1:2 實質配對捐款會計清冊，須經不可繞過 HITL confirmation_token 驗證"
+      },
+      {
+        "action_type": "SWITCH_COMPANION",
+        "execution_endpoint": "POST /api/v1/ai/confirm",
+        "reason": "切換夥伴會將健康樹經驗值歸零重練至 Lv.1，須經使用者明確二次確認"
+      }
+    ],
+    "strictly_forbidden_admin_actions": [
+      "POST /api/v1/admin/users/:id/adjust-points",
+      "POST /api/v1/admin/users/:id/adjust-tree",
+      "POST /api/v1/admin/set-points",
+      "POST /api/v1/admin/set-tree-state",
+      "POST /api/v1/admin/reset",
+      "PATCH /api/v1/admin/users/:id",
+      "POST /api/v1/admin/redemptions/:id/status",
+      "DELETE /api/v1/admin/catalog/:id",
+      "DELETE /api/v1/admin/sports/:id",
+      "DELETE /api/v1/admin/habit-tasks/:id"
+    ]
+  }
+}

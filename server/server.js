@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -8,7 +9,10 @@ import redemptionRoutes from './routes/redemption.js';
 import integrationsRoutes from './routes/integrations.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
+import aiRoutes from './routes/ai.js';
 import { attachUser } from './middleware/auth.js';
+import { traceMiddleware } from './middleware/trace.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,8 +21,10 @@ const distPath = path.join(__dirname, '../dist');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+app.set('trust proxy', 1);
+app.use(traceMiddleware);
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(attachUser);
 
 // API Routes
@@ -28,6 +34,7 @@ app.use('/api/v1/redemption', redemptionRoutes);
 app.use('/api/v1/integrations', integrationsRoutes);
 app.use('/api/v1/tasks', integrationsRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/ai', aiRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
@@ -49,10 +56,13 @@ if (fs.existsSync(distPath)) {
   });
 }
 
-const server = app.listen(PORT, () => {
-  console.log(`[CSH-HealthBank] Backend API running at http://localhost:${PORT}`);
+// Global error handler & JSON syntax error guard
+app.use(errorHandler);
+
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`[CSH-HealthBank] Backend API running at http://0.0.0.0:${PORT}`);
   if (fs.existsSync(distPath)) {
-    console.log(`[CSH-HealthBank] Web App available at http://localhost:${PORT}`);
+    console.log(`[CSH-HealthBank] Web App available at http://0.0.0.0:${PORT}`);
   }
 });
 

@@ -20,42 +20,11 @@
 
         <!-- Scrollable content -->
         <div class="flex-1 overflow-y-auto p-4 space-y-5 bg-washi">
-          <!-- 1. POS Restaurant Card Swipe -->
-          <div class="bg-white p-4 rounded-xl border border-shiraki-dark shadow-zen">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-serif font-bold text-wakatake flex items-center gap-1.5">
-                <span>🥗</span> 1. 員工餐廳 POS 機蔬食刷卡
-              </span>
-              <span class="text-[10px] text-chausu font-mono">/api/v1/integrations/pos-event</span>
-            </div>
-            <p class="text-xs text-chausu leading-relaxed mb-3">
-              週一、二蔬食日，同仁於餐檯感應員工 RFID 識別證。POS Webhook 自動帶入流水單號與防重入 Hash。
-            </p>
-            <div class="space-y-2 mb-3">
-              <div class="flex items-center justify-between text-xs bg-shiraki-light px-2.5 py-1.5 rounded border border-shiraki-dark">
-                <span class="text-chausu">感應證號：</span>
-                <span class="font-mono font-semibold">{{ currentEmployee.card_uid }} ({{ currentEmployee.name }})</span>
-              </div>
-              <div class="flex items-center justify-between text-xs bg-shiraki-light px-2.5 py-1.5 rounded border border-shiraki-dark">
-                <span class="text-chausu">入帳回饋：</span>
-                <span class="text-wakatake font-semibold">+1 點 (健康點數) ＆ +1 滴晨露</span>
-              </div>
-            </div>
-            <button
-              @click="triggerPosEvent"
-              :disabled="loadingPos"
-              class="w-full py-2 bg-wakatake hover:bg-wakatake-dark text-white text-xs font-serif rounded-pill shadow-sm transition-all flex items-center justify-center gap-2"
-            >
-              <span>💳</span>
-              <span>{{ loadingPos ? '感應訊號發送中...' : '模擬同仁感應 RFID 刷卡 (POS Webhook)' }}</span>
-            </button>
-          </div>
-
-          <!-- 2. Gym Access Control Swipe -->
+          <!-- 1. Gym Access Control Swipe (Active Primary) -->
           <div class="bg-white p-4 rounded-xl border border-shiraki-dark shadow-zen">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-serif font-bold text-[#3B82F6] flex items-center gap-1.5">
-                <span>🏃</span> 2. 體能教室感應門禁 (運動 30 分鐘)
+                <span>🏃</span> 1. 體能教室感應門禁 (運動 30 分鐘)
               </span>
               <span class="text-[10px] text-chausu font-mono">/api/v1/integrations/gym-access</span>
             </div>
@@ -201,24 +170,121 @@
             </div>
           </div>
 
-          <!-- 3. HIS Cancer Screen & Checkup Batch ETL -->
-          <div class="bg-white p-4 rounded-xl border border-shiraki-dark shadow-zen">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-serif font-bold text-nadeshiko flex items-center gap-1.5">
-                <span>🩺</span> 3. 檢驗科 HIS 凌晨 02:00 ETL 排程
+          <!-- 2. POS Restaurant Card Swipe (Temporarily Disabled) -->
+          <div
+            :class="[
+              'p-4 rounded-xl border shadow-zen transition-opacity',
+              FEATURE_FLAGS.posEnabled
+                ? 'bg-white border-shiraki-dark'
+                : 'bg-gray-50 border-dashed border-gray-300 opacity-65'
+            ]"
+            :aria-disabled="!FEATURE_FLAGS.posEnabled"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span
+                :class="[
+                  'text-xs font-serif font-bold flex items-center gap-1.5 flex-wrap',
+                  FEATURE_FLAGS.posEnabled ? 'text-wakatake' : 'text-gray-500'
+                ]"
+              >
+                <span>🥗</span>
+                <span>2. 員工餐廳 POS 機蔬食刷卡</span>
+                <span
+                  v-if="!FEATURE_FLAGS.posEnabled"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans font-semibold bg-gray-200 text-gray-600 border border-gray-300"
+                >
+                  暫時停用
+                </span>
               </span>
-              <span class="text-[10px] text-chausu font-mono">/api/v1/integrations/his-sync</span>
+              <span class="text-[10px] text-chausu font-mono shrink-0">/api/v1/integrations/pos-event</span>
+            </div>
+            <p class="text-xs text-chausu leading-relaxed mb-3">
+              週一、二蔬食日，同仁於餐檯感應員工 RFID 識別證。POS Webhook 自動帶入流水單號與防重入 Hash。
+            </p>
+            <div class="space-y-2 mb-3">
+              <div class="flex items-center justify-between text-xs bg-shiraki-light px-2.5 py-1.5 rounded border border-shiraki-dark">
+                <span class="text-chausu">感應證號：</span>
+                <span class="font-mono font-semibold">{{ currentEmployee.card_uid }} ({{ currentEmployee.name }})</span>
+              </div>
+              <div class="flex items-center justify-between text-xs bg-shiraki-light px-2.5 py-1.5 rounded border border-shiraki-dark">
+                <span class="text-chausu">入帳回饋：</span>
+                <span :class="FEATURE_FLAGS.posEnabled ? 'text-wakatake font-semibold' : 'text-gray-500 font-semibold'">+1 點 (健康點數) ＆ +1 滴晨露</span>
+              </div>
+            </div>
+            <button
+              @click="triggerPosEvent"
+              :disabled="!FEATURE_FLAGS.posEnabled || loadingPos"
+              :class="[
+                'w-full py-2 text-xs font-serif rounded-pill transition-all flex items-center justify-center gap-2',
+                FEATURE_FLAGS.posEnabled
+                  ? 'bg-wakatake hover:bg-wakatake-dark text-white shadow-sm'
+                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              ]"
+            >
+              <span>{{ FEATURE_FLAGS.posEnabled ? '💳' : '⏸️' }}</span>
+              <span>
+                {{
+                  !FEATURE_FLAGS.posEnabled
+                    ? '暫時停用中（員工餐廳 POS 模擬已關閉）'
+                    : loadingPos
+                      ? '感應訊號發送中...'
+                      : '模擬同仁感應 RFID 刷卡 (POS Webhook)'
+                }}
+              </span>
+            </button>
+          </div>
+
+          <!-- 3. HIS Cancer Screen & Checkup Batch ETL (Temporarily Disabled) -->
+          <div
+            :class="[
+              'p-4 rounded-xl border shadow-zen transition-opacity',
+              FEATURE_FLAGS.hisEnabled
+                ? 'bg-white border-shiraki-dark'
+                : 'bg-gray-50 border-dashed border-gray-300 opacity-65'
+            ]"
+            :aria-disabled="!FEATURE_FLAGS.hisEnabled"
+          >
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span
+                :class="[
+                  'text-xs font-serif font-bold flex items-center gap-1.5 flex-wrap',
+                  FEATURE_FLAGS.hisEnabled ? 'text-nadeshiko' : 'text-gray-500'
+                ]"
+              >
+                <span>🩺</span>
+                <span>3. 檢驗科 HIS 凌晨 02:00 ETL 排程</span>
+                <span
+                  v-if="!FEATURE_FLAGS.hisEnabled"
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans font-semibold bg-gray-200 text-gray-600 border border-gray-300"
+                >
+                  暫時停用
+                </span>
+              </span>
+              <span class="text-[10px] text-chausu font-mono shrink-0">/api/v1/integrations/his-sync</span>
             </div>
             <p class="text-xs text-chausu leading-relaxed mb-3">
               每日凌晨自動排程對接院內 HIS 副本庫，查核昨日四癌篩檢（子宮頸抹片、乳房攝影、大腸便潛血、口腔）與年度健檢完成名單。
             </p>
             <button
               @click="triggerHisSync"
-              :disabled="loadingHis"
-              class="w-full py-2 bg-nadeshiko hover:bg-nadeshiko-dark text-white text-xs font-serif rounded-pill shadow-sm transition-all flex items-center justify-center gap-2"
+              :disabled="!FEATURE_FLAGS.hisEnabled || loadingHis"
+              :class="[
+                'w-full py-2 text-xs font-serif rounded-pill transition-all flex items-center justify-center gap-2',
+                FEATURE_FLAGS.hisEnabled
+                  ? 'bg-nadeshiko hover:bg-nadeshiko-dark text-white shadow-sm'
+                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              ]"
             >
-              <span>⚙️</span>
-              <span>{{ loadingHis ? 'ETL 資料同步中...' : '手動觸發 HIS 健檢與癌篩 ETL 同步 (+2 pt)' }}</span>
+              <span>{{ FEATURE_FLAGS.hisEnabled ? '⚙️' : '⏸️' }}</span>
+              <span>
+                {{
+                  !FEATURE_FLAGS.hisEnabled
+                    ? '暫時停用中（檢驗科 HIS 模擬已關閉）'
+                    : loadingHis
+                      ? 'ETL 資料同步中...'
+                      : '手動觸發 HIS 健檢與癌篩 ETL 同步 (+2 pt)'
+                }}
+              </span>
             </button>
           </div>
 
@@ -274,6 +340,12 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'hardware-triggered']);
+
+// 暫時停用旗標：保留既有結構，日後如需重新啟用 POS 或 HIS 模擬，將對應旗標改為 true 即可
+const FEATURE_FLAGS = {
+  posEnabled: false,
+  hisEnabled: false
+};
 
 const loadingPos = ref(false);
 const loadingGym = ref(false);
@@ -342,6 +414,7 @@ async function fetchLogs() {
 }
 
 async function triggerPosEvent() {
+  if (!FEATURE_FLAGS.posEnabled) return;
   loadingPos.value = true;
   try {
     const res = await apiFetch('/api/v1/integrations/pos-event', {
@@ -520,6 +593,7 @@ async function triggerGymExit() {
 }
 
 async function triggerHisSync() {
+  if (!FEATURE_FLAGS.hisEnabled) return;
   loadingHis.value = true;
   try {
     const res = await apiFetch('/api/v1/integrations/his-sync', {

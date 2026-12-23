@@ -4,6 +4,9 @@
   "description": "竹山秀傳醫院「健康銀行」系統 (CSH-HealthBank)",
   "main": "server/server.js",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"node server/server.js\" \"vite\"",
     "dev:server": "node server/server.js",
@@ -11,7 +14,8 @@
     "start": "node server/server.js",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/test_api.js"
+    "test": "node tests/test_api.js",
+    "test:ai": "node tests/test_ai_eval.js"
   },
   "keywords": [
     "csh",

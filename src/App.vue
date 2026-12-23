@@ -465,6 +465,22 @@
         @close="isCompanionSelectOpen = false"
       />
 
+      <!-- 7. AI Health Companion Tea-house Drawer (Authenticated Only) -->
+      <AiCompanionDrawer
+        :user-name="dashboard.employee_info?.name || ''"
+        @action-confirmed="handleAiActionConfirmed"
+      />
+
+      <!-- Subtle Zen Toast Banner -->
+      <transition name="fade">
+        <div
+          v-if="zenToast"
+          class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] max-w-xs w-[90%] px-4 py-2.5 rounded-pill bg-sumikuro/90 text-washi text-xs font-serif text-center shadow-zen-hover border border-shiraki-dark/30"
+        >
+          {{ zenToast }}
+        </div>
+      </transition>
+
       <!-- 6. My Coupons Drawer / List Modal -->
       <transition name="fade">
         <div
@@ -520,6 +536,7 @@ import EdgeSimulatorModal from './components/EdgeSimulatorModal.vue';
 import AdminLedgerModal from './components/AdminLedgerModal.vue';
 import NotificationDrawer from './components/NotificationDrawer.vue';
 import CompanionSelectModal from './components/CompanionSelectModal.vue';
+import AiCompanionDrawer from './components/AiCompanionDrawer.vue';
 import { apiFetch, getAuthToken, clearAuthToken, setUnauthorizedHandler } from './utils/api.js';
 
 // Authentication state
@@ -557,6 +574,8 @@ const isCompanionSelectOpen = ref(false);
 const isDonating = ref(false);
 const isRedeeming = ref(false);
 const lastDonationResult = ref({});
+const zenToast = ref('');
+let zenToastTimer = null;
 
 const treeLevelInfo = computed(() => {
   return {
@@ -582,6 +601,17 @@ onMounted(async () => {
     isAuthenticated.value = false;
     appMode.value = 'liff';
   });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const hasLineOAuthCallback =
+    urlParams.has('line_ticket') ||
+    urlParams.has('line_bind_ticket') ||
+    urlParams.has('line_error');
+
+  if (hasLineOAuthCallback) {
+    isAuthenticated.value = false;
+    return;
+  }
 
   const existingToken = getAuthToken();
   if (existingToken) {
@@ -623,6 +653,43 @@ function handleLogout() {
   isCharityModalOpen.value = false;
   isVoucherModalOpen.value = false;
   isCompanionSelectOpen.value = false;
+  zenToast.value = '';
+}
+
+function showZenToast(message) {
+  zenToast.value = message;
+  if (zenToastTimer) clearTimeout(zenToastTimer);
+  zenToastTimer = setTimeout(() => {
+    zenToast.value = '';
+    zenToastTimer = null;
+  }, 4000);
+}
+
+async function handleAiActionConfirmed(payload) {
+  await refreshAll();
+
+  const actionType = String(payload?.action_type || '').toUpperCase();
+  const result = payload?.result || {};
+
+  if (actionType === 'CHARITY_DONATE') {
+    lastDonationResult.value = {
+      donated_points: result.donated_points ?? payload?.draftCard?.details?.points_cost ?? 100,
+      hospital_matching_fund: result.hospital_matching_fund ?? payload?.draftCard?.details?.hospital_matching_fund ?? 200,
+      transaction_id: result.transaction_id || 'TX-HITL'
+    };
+    isCharityModalOpen.value = true;
+  } else if (actionType === 'VOUCHER_REDEEM' || actionType === 'REDEEM_COUPON') {
+    const voucher = result.voucher || (result.qr_voucher_code ? result : null);
+    if (voucher) {
+      selectedVoucher.value = voucher;
+      isVoucherModalOpen.value = true;
+    } else {
+      showZenToast('🎁 好物兌換已完成，您可於「共好 → 已兌換票券」查看憑證。');
+    }
+  } else if (actionType === 'COMPANION_SWITCH' || actionType === 'SWITCH_COMPANION') {
+    activeTab.value = 'garden';
+    showZenToast('🌿 已切換新夥伴，從 Lv.1 重新以心餵養！');
+  }
 }
 
 async function handleCompanionSelected() {

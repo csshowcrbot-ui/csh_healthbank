@@ -579,7 +579,7 @@ router.get('/sports', (req, res) => {
           (item.qr_code || '').toLowerCase().includes(q)
         );
       })
-      .map(item => db.enrichSportItem(item));
+      .map(item => db.enrichSportItem(item, null, { includeOccupantDetails: true }));
     return res.json({
       code: 200,
       message: 'success',
@@ -686,7 +686,7 @@ router.post('/sports', (req, res) => {
     return res.json({
       code: 200,
       message: `已新增運動項目「${newSport.name}」`,
-      data: db.enrichSportItem(newSport)
+      data: db.enrichSportItem(newSport, null, { includeOccupantDetails: true })
     });
   } catch (err) {
     return res.status(500).json({ code: 500, message: err.message });
@@ -806,7 +806,7 @@ router.patch('/sports/:id', (req, res) => {
     return res.json({
       code: 200,
       message: `已更新運動項目「${item.name}」`,
-      data: db.enrichSportItem(item)
+      data: db.enrichSportItem(item, null, { includeOccupantDetails: true })
     });
   } catch (err) {
     return res.status(500).json({ code: 500, message: err.message });
@@ -1094,8 +1094,11 @@ router.post('/habit-tasks', (req, res) => {
     db.addAuditLog({
       actor: getActorLabel(req),
       action: 'ADD_HABIT_TASK',
-      target: `${newTask.category}・${newTask.title}`,
-      details: `獎勵 +${newTask.points_reward} pt / +${newTask.dew_reward} 露水，來源：${newTask.source_type}`
+      targetType: 'HABIT_TASK',
+      targetId: newTask.id,
+      reason: `新增「${newTask.category}・${newTask.title}」，獎勵 +${newTask.points_reward} pt / +${newTask.dew_reward} 露水，來源：${newTask.source_type}`,
+      afterVal: newTask,
+      traceId: req.traceId || null
     });
     db.save();
 
@@ -1195,8 +1198,11 @@ router.patch('/habit-tasks/:id', (req, res) => {
     db.addAuditLog({
       actor: getActorLabel(req),
       action: 'UPDATE_HABIT_TASK',
-      target: `${task.category}・${task.title}`,
-      details: `獎勵 +${task.points_reward} pt / +${task.dew_reward} 露水，排序 #${task.sort_order}，狀態：${task.is_active !== false ? '啟用' : '停用'}`
+      targetType: 'HABIT_TASK',
+      targetId: task.id,
+      reason: `更新「${task.category}・${task.title}」，獎勵 +${task.points_reward} pt / +${task.dew_reward} 露水，排序 #${task.sort_order}，狀態：${task.is_active !== false ? '啟用' : '停用'}`,
+      afterVal: task,
+      traceId: req.traceId || null
     });
     db.save();
 
@@ -1225,8 +1231,11 @@ router.delete('/habit-tasks/:id', (req, res) => {
     db.addAuditLog({
       actor: getActorLabel(req),
       action: 'DELETE_HABIT_TASK',
-      target: `${removed.category}・${removed.title}`,
-      details: `已從日常修養任務移除「${removed.title}」`
+      targetType: 'HABIT_TASK',
+      targetId: removed.id,
+      reason: `已從日常修養任務移除「${removed.category}・${removed.title}」`,
+      beforeVal: removed,
+      traceId: req.traceId || null
     });
     db.save();
 
@@ -1289,6 +1298,22 @@ router.post('/set-tree-state', (req, res) => {
       code: 200,
       message: `健康樹已設定為 Lv.${tree.current_level} (${tree.total_exp} EXP)，露水已給予 ${tree.pending_dew} 滴`,
       data: tree
+    });
+  } catch (err) {
+    return res.status(500).json({ code: 500, message: err.message });
+  }
+});
+
+// GET /api/v1/admin/ai-audits - View PII-masked AI governance & security audit logs (ADMIN only)
+router.get('/ai-audits', (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 300);
+    const logs = (db.data.ai_audit_logs || []).slice(0, limit);
+    return res.json({
+      code: 200,
+      message: 'success',
+      trace_id: req.traceId || null,
+      data: logs
     });
   } catch (err) {
     return res.status(500).json({ code: 500, message: err.message });

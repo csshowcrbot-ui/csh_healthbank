@@ -1,7 +1,26 @@
+import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import db from '../db.js';
 
-export const JWT_SECRET = process.env.JWT_SECRET || 'csh-healthbank-dev-secret-2026';
+const DEV_FALLBACK_JWT_SECRET = 'csh-healthbank-dev-secret-2026';
+
+function resolveJwtSecret() {
+  const configured = process.env.JWT_SECRET && process.env.JWT_SECRET.trim();
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      '[SECURITY] FATAL: JWT_SECRET environment variable is required when NODE_ENV=production (Fail-Closed).'
+    );
+  }
+  console.warn(
+    '[SECURITY WARNING] JWT_SECRET is not configured. Using development fallback secret; set JWT_SECRET before deploying to production.'
+  );
+  return DEV_FALLBACK_JWT_SECRET;
+}
+
+export const JWT_SECRET = resolveJwtSecret();
 
 export function signUserToken(user) {
   return jwt.sign(

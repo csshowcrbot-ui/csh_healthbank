@@ -5,7 +5,9 @@ import { v4 as uuidv4 } from 'uuid';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_FILE = path.join(__dirname, 'data.json');
+const DATA_FILE = process.env.DATA_FILE_PATH
+  ? path.resolve(process.env.DATA_FILE_PATH)
+  : path.join(__dirname, 'data.json');
 
 // Companion species definitions for Zen Garden nurturing
 export const COMPANION_DEFINITIONS = {
@@ -443,7 +445,8 @@ function getInitialData() {
     catalog_items: getDefaultCatalogItems(),
     sport_items: getDefaultSportItems(),
     habit_tasks: getDefaultHabitTasks(),
-    audit_logs: []
+    audit_logs: [],
+    ai_audit_logs: []
   };
 }
 
@@ -494,6 +497,10 @@ class Database {
         }
         if (!Array.isArray(this.data.audit_logs)) {
           this.data.audit_logs = [];
+          migrated = true;
+        }
+        if (!Array.isArray(this.data.ai_audit_logs)) {
+          this.data.ai_audit_logs = [];
           migrated = true;
         }
         if (migrated) {
@@ -673,7 +680,18 @@ class Database {
   }
 
   // Add compliance audit log (Section 5.3)
-  addAuditLog({ actor, action, targetType, targetId, reason, beforeVal, afterVal }) {
+  addAuditLog({
+    actor,
+    action,
+    targetType,
+    targetId,
+    target,
+    reason,
+    details,
+    beforeVal,
+    afterVal,
+    traceId
+  }) {
     if (!Array.isArray(this.data.audit_logs)) {
       this.data.audit_logs = [];
     }
@@ -681,16 +699,57 @@ class Database {
       id: uuidv4(),
       actor: actor || 'SYSTEM',
       action,
-      target_type: targetType,
-      target_id: targetId,
-      reason: reason || '',
+      target_type: targetType || (target ? 'GENERAL' : 'UNKNOWN'),
+      target_id: targetId || target || '',
+      reason: reason || details || '',
       before_val: beforeVal ?? null,
       after_val: afterVal ?? null,
+      trace_id: traceId || null,
       created_at: new Date().toISOString()
     };
     this.data.audit_logs.unshift(log);
     if (this.data.audit_logs.length > 200) {
       this.data.audit_logs.pop();
+    }
+    this.save();
+    return log;
+  }
+
+  // Add AI governance & security audit log (PII-masked, max 300 entries)
+  addAiAuditLog({
+    trace_id,
+    user_id,
+    masked_employee_no,
+    event_type = 'AI_CHAT',
+    mode = 'rule_fallback',
+    intent = 'unknown',
+    tools_called = [],
+    latency_ms = 0,
+    fallback_reason = null,
+    security_flags = [],
+    hitl_token_prefix = null
+  }) {
+    if (!Array.isArray(this.data.ai_audit_logs)) {
+      this.data.ai_audit_logs = [];
+    }
+    const log = {
+      id: uuidv4(),
+      trace_id: trace_id || null,
+      user_id: user_id || null,
+      masked_employee_no: masked_employee_no || '***',
+      event_type,
+      mode,
+      intent,
+      tools_called: Array.isArray(tools_called) ? tools_called : [],
+      latency_ms: Math.max(0, Math.round(Number(latency_ms) || 0)),
+      fallback_reason: fallback_reason || null,
+      security_flags: Array.isArray(security_flags) ? security_flags : [],
+      hitl_token_prefix: hitl_token_prefix || null,
+      created_at: new Date().toISOString()
+    };
+    this.data.ai_audit_logs.unshift(log);
+    if (this.data.ai_audit_logs.length > 300) {
+      this.data.ai_audit_logs.pop();
     }
     this.save();
     return log;
@@ -719,24 +778,33 @@ class Database {
   }
 
   // Enrich a sport item with live gym session occupancy info & daily limit usage
-  enrichSportItem(sport, userId = null) {
+  enrichSportItem(sport, userId = null, options = {}) {
     const activeSessions = Object.values(this.data.gym_sessions || {}).filter(
       s => s.sport_id === sport.id
     );
     const parsedLimit = Number(sport.daily_limit);
     const dailyLimit = Number.isFinite(parsedLimit) && parsedLimit >= 0 ? Math.round(parsedLimit) : 1;
+    const includeOccupantDetails = Boolean(options?.includeOccupantDetails);
     return {
       ...sport,
       qr_code: sport.qr_code || `CSH-SPORT-${String(sport.id).replace(/^sport-/, '').toUpperCase()}`,
       usage_mode: sport.usage_mode === 'SINGLE' ? 'SINGLE' : 'MULTI',
       daily_limit: dailyLimit,
       ...(userId ? { user_today_usage: this.getUserSportDailyUsage(userId, sport.id) } : {}),
+      is_occupied: activeSessions.length > 0,
       active_users_count: activeSessions.length,
-      occupied_by: activeSessions.map(s => ({
-        user_name: s.user_name,
-        card_uid: s.card_uid,
-        start_time: s.start_time
-      }))
+      occupied_by: activeSessions.map(s =>
+        includeOccupantDetails
+          ? {
+              user_name: s.user_name,
+              card_uid: s.card_uid,
+              start_time: s.start_time
+            }
+          : {
+              status: 'IN_USE',
+              start_time: s.start_time
+            }
+      )
     };
   }
 }
