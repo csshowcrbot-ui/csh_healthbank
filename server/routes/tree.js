@@ -1,12 +1,14 @@
 import express from 'express';
 import db, { getTreeLevelInfo } from '../db.js';
 import { executeCompanionSwitch, DomainTransactionError } from '../services/transactionService.js';
+import { sweepExpiredGymSessions } from './integrations.js';
 
 const router = express.Router();
 
 // GET /api/v1/tree/dashboard
 router.get('/dashboard', (req, res) => {
   try {
+    sweepExpiredGymSessions();
     const user = db.getUser(req.user?.id);
     const balance = db.getUserBalance(user.id);
     const tree = db.getTreeStatus(user.id);

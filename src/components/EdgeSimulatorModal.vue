@@ -29,7 +29,7 @@
               <span class="text-[10px] text-chausu font-mono">/api/v1/integrations/gym-access</span>
             </div>
             <p class="text-xs text-chausu leading-relaxed mb-3">
-              刷卡進場時須掃描體能教室門禁 QR Code 記錄進場時間，運動滿 30 分鐘後刷退。差值 &ge; 30 分鐘自動觸發點數入帳。
+              刷卡進場時須掃描體能教室門禁 QR Code 記錄進場時間，運動滿 30 分鐘後才能刷退；若滿 30 分鐘未手動刷退，系統將於 35 分鐘後自動刷退並核發點數。
             </p>
 
             <!-- Gym Status Pill -->
@@ -49,7 +49,7 @@
               <div v-if="activeGymSession" class="flex items-center justify-between text-[11px] pt-1 border-t border-blue-200/70">
                 <span class="text-gray-600">計時進度：</span>
                 <span v-if="canGymExit" class="font-serif font-semibold text-emerald-700">
-                  ✅ 已滿 {{ requiredGymMins }} 分鐘，可立即刷退
+                  ✅ 已滿 {{ requiredGymMins }} 分鐘，可立即刷退（{{ formatDuration(autoExitRemainingSeconds) }} 後自動刷退）
                 </span>
                 <span v-else class="font-mono font-semibold text-blue-700">
                   已運動 {{ formatDuration(elapsedGymSeconds) }}・尚餘 {{ formatDuration(remainingGymSeconds) }} 可刷退
@@ -397,13 +397,29 @@ const remainingGymSeconds = computed(() => {
   return Math.max(0, requiredGymMins.value * 60 - elapsedGymSeconds.value);
 });
 
+const autoExitRemainingSeconds = computed(() => {
+  if (!props.activeGymSession) return (requiredGymMins.value + 5) * 60;
+  return Math.max(0, (requiredGymMins.value + 5) * 60 - elapsedGymSeconds.value);
+});
+
 const canGymExit = computed(() => Boolean(props.activeGymSession) && remainingGymSeconds.value <= 0);
+let autoExitSyncTriggered = false;
 
 function startCountdownTimer() {
   if (countdownTimer) return;
   nowTick.value = Date.now();
-  countdownTimer = setInterval(() => {
+  countdownTimer = setInterval(async () => {
     nowTick.value = Date.now();
+    if (props.activeGymSession && autoExitRemainingSeconds.value <= 0 && !autoExitSyncTriggered) {
+      autoExitSyncTriggered = true;
+      await Promise.all([fetchLogs(), fetchSports()]);
+      emit('hardware-triggered', {
+        code: 200,
+        message: `運動已滿 ${requiredGymMins.value + 5} 分鐘，系統已自動完成刷退`
+      });
+    } else if (!props.activeGymSession) {
+      autoExitSyncTriggered = false;
+    }
   }, 1000);
 }
 

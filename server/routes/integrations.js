@@ -3,6 +3,129 @@ import db from '../db.js';
 
 const router = express.Router();
 
+// Grace window after min_duration_mins before automatic checkout (30m + 5m = 35m)
+const GYM_AUTO_EXIT_GRACE_MINS = 5;
+
+function completeGymExitSession({ cardUid, session, user, now = new Date(), durationMins, isAutoExit = false }) {
+  const rewardPoints = session.reward_points ?? 1;
+  const rewardDew = session.reward_dew ?? 1;
+  const sportName = session.sport_name || '體能教室運動';
+
+  delete db.data.gym_sessions[cardUid];
+  db.save();
+
+  const todayDate = now.toISOString().slice(0, 10);
+  const idempotencyKey = `GYM-${user.id}-${todayDate}`;
+  const alreadyAwarded = db.data.point_ledger.some(l => l.idempotency_key === idempotencyKey);
+  let newBalance = db.getUserBalance(user.id);
+
+  if (!alreadyAwarded) {
+    const result = db.addLedgerEntry({
+      userId: user.id,
+      transactionType: 'EARN_SPORT',
+      points: rewardPoints,
+      idempotencyKey,
+      sourceRefId: `GYM-${todayDate}`,
+      notes: isAutoExit
+        ? `${sportName}滿 ${durationMins} 分鐘系統自動刷退入點`
+        : `${sportName}滿 ${durationMins} 分鐘健康達標入點`
+    });
+    newBalance = result.newBalance;
+    if (rewardDew > 0) {
+      db.addDew(user.id, rewardDew);
+    }
+  }
+
+  if (!db.data.habits_status[user.id]) {
+    db.data.habits_status[user.id] = {};
+  }
+  db.data.habits_status[user.id].gym_today = true;
+  db.data.habits_status[user.id].gym_time = isAutoExit ? `${durationMins} 分鐘 (自動刷退)` : `${durationMins} 分鐘`;
+  db.save();
+
+  db.addHardwareLog({
+    source: isAutoExit ? 'GYM_AUTO_EXIT' : 'GYM_DOOR_EXIT',
+    rawPayload: { card_uid: cardUid, durationMins, sport_name: sportName, auto_exit: isAutoExit },
+    status: 'SUCCESS',
+    message: isAutoExit
+      ? `【體能教室系統自動刷退】${user.name}（${sportName}）進場已滿 ${durationMins} 分鐘未手動刷退，系統已自動完成刷退，點數 +${rewardPoints}，露水 +${rewardDew}`
+      : `【體能教室刷退】${user.name} 完成「${sportName}」${durationMins} 分鐘，點數 +${rewardPoints}，露水 +${rewardDew}`
+  });
+
+  db.addNotification({
+    title: isAutoExit ? 'LINE 智慧通知・逾時自動刷退' : 'LINE 智慧通知・行健有成',
+    message: isAutoExit
+      ? `${user.name} 您好，您的「${sportName}」進場已滿 ${durationMins} 分鐘，系統已自動為您完成刷退，健康點數 +${rewardPoints} 已入帳。`
+      : `恭喜 ${user.name} 完成 ${durationMins} 分鐘「${sportName}」！健康點數 +${rewardPoints} 已入帳。`,
+    type: 'sport'
+  });
+
+  return {
+    sportName,
+    rewardPoints,
+    rewardDew,
+    newBalance,
+    alreadyAwarded
+  };
+}
+
+export function sweepExpiredGymSessions(now = new Date()) {
+  const sessions = db.data.gym_sessions || {};
+  const entries = Object.entries(sessions);
+  const autoExited = [];
+
+  for (const [cardUid, session] of entries) {
+    if (!session?.start_time) continue;
+    const startMs = Date.parse(session.start_time);
+    if (Number.isNaN(startMs)) continue;
+
+    const requiredMins = Number(session.min_duration_mins || 30);
+    const autoExitThresholdMins = requiredMins + GYM_AUTO_EXIT_GRACE_MINS;
+    const elapsedMins = Math.floor(Math.max(0, now.getTime() - startMs) / (1000 * 60));
+
+    if (elapsedMins >= autoExitThresholdMins) {
+      const user =
+        (session.user_id ? db.data.users.find(u => u.id === session.user_id) : null) ||
+        db.getUserByCardUid(cardUid);
+
+      if (!user) {
+        delete db.data.gym_sessions[cardUid];
+        db.save();
+        continue;
+      }
+
+      const outcome = completeGymExitSession({
+        cardUid,
+        session,
+        user,
+        now,
+        durationMins: elapsedMins,
+        isAutoExit: true
+      });
+      autoExited.push({
+        card_uid: cardUid,
+        user_id: user.id,
+        durationMins: elapsedMins,
+        ...outcome
+      });
+    }
+  }
+
+  return autoExited;
+}
+
+// Background sweeper: check every 30 seconds for sessions past 35 mins (30 + 5)
+const gymAutoExitSweeper = setInterval(() => {
+  try {
+    sweepExpiredGymSessions();
+  } catch (err) {
+    console.error('[CSH-HealthBank] Gym auto-exit sweep error:', err);
+  }
+}, 30 * 1000);
+if (typeof gymAutoExitSweeper.unref === 'function') {
+  gymAutoExitSweeper.unref();
+}
+
 function resolveHabitTaskState(task, habit, todayDate) {
   const key = task.habit_key || 'CUSTOM';
   if (key === 'VEGETARIAN') {
@@ -602,20 +725,20 @@ router.post('/gym-access', (req, res) => {
       });
     } else {
       // Exit action
-      if (!session) {
+      sweepExpiredGymSessions(now);
+      const activeSession = db.data.gym_sessions[card_uid];
+      if (!activeSession) {
         return res.status(400).json({
           code: 400,
-          message: '查無進場刷卡紀錄，請先刷卡進場'
+          message: '查無進場刷卡紀錄（若已滿 35 分鐘系統已自動為您完成刷退）'
         });
       }
 
-      const requiredMins = session.min_duration_mins || 30;
-      const rewardPoints = session.reward_points ?? 1;
-      const rewardDew = session.reward_dew ?? 1;
-      const sportName = session.sport_name || '體能教室運動';
+      const requiredMins = activeSession.min_duration_mins || 30;
+      const sportName = activeSession.sport_name || '體能教室運動';
 
       // Check duration
-      const startTime = new Date(session.start_time);
+      const startTime = new Date(activeSession.start_time);
       const elapsedMs = Math.max(0, now.getTime() - startTime.getTime());
       let durationMins = Math.floor(elapsedMs / (1000 * 60));
 
@@ -646,49 +769,13 @@ router.post('/gym-access', (req, res) => {
         });
       }
 
-      delete db.data.gym_sessions[card_uid];
-      db.save();
-
-      // Qualified: award sport points and dew
-      const todayDate = now.toISOString().slice(0, 10);
-      const idempotencyKey = `GYM-${user.id}-${todayDate}`;
-
-      const alreadyAwarded = db.data.point_ledger.some(l => l.idempotency_key === idempotencyKey);
-      let newBalance = db.getUserBalance(user.id);
-
-      if (!alreadyAwarded) {
-        const result = db.addLedgerEntry({
-          userId: user.id,
-          transactionType: 'EARN_SPORT',
-          points: rewardPoints,
-          idempotencyKey,
-          sourceRefId: `GYM-${todayDate}`,
-          notes: `${sportName}滿 ${durationMins} 分鐘健康達標入點`
-        });
-        newBalance = result.newBalance;
-        if (rewardDew > 0) {
-          db.addDew(user.id, rewardDew);
-        }
-      }
-
-      if (!db.data.habits_status[user.id]) {
-        db.data.habits_status[user.id] = {};
-      }
-      db.data.habits_status[user.id].gym_today = true;
-      db.data.habits_status[user.id].gym_time = `${durationMins} 分鐘`;
-      db.save();
-
-      db.addHardwareLog({
-        source: 'GYM_DOOR_EXIT',
-        rawPayload: { card_uid, durationMins, sport_name: sportName },
-        status: 'SUCCESS',
-        message: `【體能教室刷退】${user.name} 完成「${sportName}」${durationMins} 分鐘，點數 +${rewardPoints}，露水 +${rewardDew}`
-      });
-
-      db.addNotification({
-        title: 'LINE 智慧通知・行健有成',
-        message: `恭喜 ${user.name} 完成 ${durationMins} 分鐘「${sportName}」！健康點數 +${rewardPoints} 已入帳。`,
-        type: 'sport'
+      const { rewardPoints, rewardDew, newBalance } = completeGymExitSession({
+        cardUid: card_uid,
+        session: activeSession,
+        user,
+        now,
+        durationMins,
+        isAutoExit: false
       });
 
       return res.json({
@@ -791,6 +878,7 @@ router.post('/his-sync', (req, res) => {
 
 // GET /api/v1/integrations/logs - Live hardware integration logs
 router.get('/logs', (req, res) => {
+  sweepExpiredGymSessions();
   return res.json({
     code: 200,
     message: 'success',
