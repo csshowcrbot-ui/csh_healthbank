@@ -80,8 +80,16 @@ function buildFrontendRedirect(frontendUrl, params) {
   return `${frontendUrl}/?${query.toString()}`;
 }
 
-// GET /api/v1/auth/demo-accounts - List non-sensitive account info for quick demo login
+// GET /api/v1/auth/demo-accounts - List non-sensitive account info for quick demo login (disabled in production)
 router.get('/demo-accounts', (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    return res.json({
+      code: 200,
+      message: 'production mode',
+      data: []
+    });
+  }
+
   const accounts = db.data.users
     .filter(u => u.is_active)
     .map(u => ({
@@ -159,13 +167,15 @@ router.post('/login', (req, res) => {
 // GET /api/v1/auth/line/config - Expose non-sensitive LINE OAuth configuration status
 router.get('/line/config', (req, res) => {
   const { oauthEnabled, callbackUrl } = getLineOAuthConfig();
+  const isProduction = process.env.NODE_ENV === 'production';
   return res.json({
     code: 200,
     message: 'success',
     data: {
       oauth_enabled: oauthEnabled,
       callback_url: callbackUrl,
-      mode: oauthEnabled ? 'oauth' : 'demo'
+      mode: oauthEnabled ? 'oauth' : isProduction ? 'disabled' : 'demo',
+      is_production: isProduction
     }
   });
 });
@@ -566,15 +576,14 @@ router.post('/line/bind', (req, res) => {
   }
 });
 
-// POST /api/v1/auth/line-login - Legacy/Demo LINE LIFF login (blocked in production when OAuth is enabled)
+// POST /api/v1/auth/line-login - Legacy/Demo LINE LIFF login (always blocked in production)
 router.post('/line-login', (req, res) => {
   try {
-    const { oauthEnabled } = getLineOAuthConfig();
-    if (process.env.NODE_ENV === 'production' && oauthEnabled) {
+    if (process.env.NODE_ENV === 'production') {
       return res.status(403).json({
         code: 403,
         message:
-          '正式環境已啟用 LINE Login OAuth 2.0，禁止使用未驗簽模擬登入端點，請改由 /api/v1/auth/line/authorize 登入'
+          '正式環境禁止使用未驗簽模擬登入端點，請改由 LINE Login OAuth 2.0 (/api/v1/auth/line/authorize) 登入'
       });
     }
 

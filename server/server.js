@@ -21,7 +21,14 @@ const distPath = path.join(__dirname, '../dist');
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 app.use(traceMiddleware);
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
@@ -41,6 +48,7 @@ app.get('/health', (req, res) => {
   res.json({
     status: 'healthy',
     project: 'CSH-HealthBank',
+    env: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString()
   });
 });

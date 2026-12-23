@@ -187,7 +187,7 @@
               <label for="login-password" class="block text-xs font-serif text-sumikuro">
                 登入密碼
               </label>
-              <span class="text-[11px] text-chausu">預設體驗密碼：csh1234</span>
+              <span v-if="!lineConfig.is_production" class="text-[11px] text-chausu">預設體驗密碼：csh1234</span>
             </div>
             <div class="relative">
               <input
@@ -240,11 +240,12 @@
           <button
             type="button"
             @click="handleLineLogin"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || (lineConfig.is_production && !lineConfig.oauth_enabled)"
             class="w-full h-11 rounded-pill bg-[#06C755] hover:bg-[#05b34c] disabled:opacity-50 text-white font-sans text-xs font-medium tracking-wide transition-all flex items-center justify-center gap-2 active:scale-[0.99]"
           >
             <span class="px-1.5 py-0.5 rounded bg-white text-[#06C755] font-bold text-[10px]">LINE</span>
             <span v-if="lineConfig.oauth_enabled" class="font-semibold">LINE 帳號一鍵登入</span>
+            <span v-else-if="lineConfig.is_production" class="font-semibold">LINE 帳號登入尚未啟用</span>
             <span v-else>LINE 帳號一鍵登入（{{ selectedLineLabel }}）</span>
           </button>
 
@@ -254,6 +255,12 @@
           >
             <span class="w-1.5 h-1.5 rounded-full bg-[#06C755]"></span>
             <span>已啟用 LINE Login OAuth 2.0 正式串接</span>
+          </p>
+          <p
+            v-else-if="lineConfig.is_production"
+            class="text-center text-[11px] text-chausu font-serif"
+          >
+            正式環境須設定 LINE Channel 憑證方可使用 LINE 登入
           </p>
           <p
             v-else
@@ -331,8 +338,8 @@ import {
 
 const emit = defineEmits(['login-success']);
 
-const employeeNo = ref('E2108');
-const password = ref('csh1234');
+const employeeNo = ref('');
+const password = ref('');
 const showPassword = ref(false);
 const errorMessage = ref('');
 const isSubmitting = ref(false);
@@ -342,7 +349,8 @@ const demoAccounts = ref([]);
 const lineConfig = ref({
   oauth_enabled: false,
   mode: 'demo',
-  callback_url: ''
+  callback_url: '',
+  is_production: false
 });
 const isProcessingLineCallback = ref(false);
 
@@ -479,7 +487,8 @@ async function fetchLineConfig() {
       lineConfig.value = {
         oauth_enabled: Boolean(result.data.oauth_enabled),
         mode: result.data.mode || (result.data.oauth_enabled ? 'oauth' : 'demo'),
-        callback_url: result.data.callback_url || ''
+        callback_url: result.data.callback_url || '',
+        is_production: Boolean(result.data.is_production)
       };
     }
   } catch (err) {
@@ -505,6 +514,10 @@ onMounted(async () => {
     fetchLineConfig(),
     fetchDemoAccounts()
   ]);
+  if (!lineConfig.value.is_production && demoAccounts.value.length > 0 && !employeeNo.value) {
+    employeeNo.value = demoAccounts.value[0].employee_no;
+    password.value = 'csh1234';
+  }
 });
 
 function selectDemoAccount(acc) {
@@ -549,6 +562,11 @@ async function handleLineLogin() {
   if (lineConfig.value.oauth_enabled) {
     isSubmitting.value = true;
     window.location.href = '/api/v1/auth/line/authorize';
+    return;
+  }
+
+  if (lineConfig.value.is_production) {
+    errorMessage.value = '正式環境尚未完成 LINE Login OAuth 憑證設定，請改用工號與密碼登入。';
     return;
   }
 
