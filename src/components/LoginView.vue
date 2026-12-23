@@ -187,7 +187,6 @@
               <label for="login-password" class="block text-xs font-serif text-sumikuro">
                 登入密碼
               </label>
-              <span v-if="!lineConfig.is_production" class="text-[11px] text-chausu">預設體驗密碼：csh1234</span>
             </div>
             <div class="relative">
               <input
@@ -246,7 +245,7 @@
             <span class="px-1.5 py-0.5 rounded bg-white text-[#06C755] font-bold text-[10px]">LINE</span>
             <span v-if="lineConfig.oauth_enabled" class="font-semibold">LINE 帳號一鍵登入</span>
             <span v-else-if="lineConfig.is_production" class="font-semibold">LINE 帳號登入尚未啟用</span>
-            <span v-else>LINE 帳號一鍵登入（{{ selectedLineLabel }}）</span>
+            <span v-else>LINE 帳號一鍵登入</span>
           </button>
 
           <p
@@ -268,47 +267,6 @@
           >
             模擬體驗模式（設定 LINE Channel 後自動切換正式 OAuth）
           </p>
-        </div>
-
-        <!-- Quick Demo Account Switcher -->
-        <div v-if="demoAccounts.length > 0" class="pt-2 border-t border-shiraki-dark/70 space-y-2">
-          <p class="text-[11px] text-chausu font-serif">
-            快速代入測試帳號（點選即填入工號與密碼）：
-          </p>
-          <div class="grid grid-cols-1 gap-2">
-            <button
-              v-for="acc in demoAccounts"
-              :key="acc.employee_no"
-              type="button"
-              @click="selectDemoAccount(acc)"
-              class="w-full px-3 py-2 rounded-xl text-left transition-all flex items-center justify-between border"
-              :class="
-                employeeNo.toUpperCase() === acc.employee_no
-                  ? 'bg-wakatake-50 border-wakatake text-sumikuro'
-                  : 'bg-shiraki hover:bg-shiraki-dark/70 border-shiraki-dark text-sumikuro'
-              "
-            >
-              <div>
-                <div class="text-xs font-serif font-semibold">
-                  {{ acc.name }}
-                  <span class="font-mono text-[11px] text-wakatake ml-1">{{ acc.employee_no }}</span>
-                </div>
-                <div class="text-[10px] text-chausu">
-                  {{ acc.dept_code }}
-                </div>
-              </div>
-              <span
-                class="text-[10px] px-2 py-0.5 rounded-full font-serif border"
-                :class="
-                  acc.role === 'ADMIN'
-                    ? 'bg-kohaku/15 text-kohaku-dark border-kohaku/30'
-                    : 'bg-white text-chausu border-shiraki-dark'
-                "
-              >
-                {{ acc.role === 'ADMIN' ? '系統管理員 (ADMIN)' : '一般同仁 (STAFF)' }}
-              </span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -343,7 +301,6 @@ const password = ref('');
 const showPassword = ref(false);
 const errorMessage = ref('');
 const isSubmitting = ref(false);
-const demoAccounts = ref([]);
 
 // LINE OAuth 2.0 state
 const lineConfig = ref({
@@ -374,16 +331,6 @@ const LINE_ERROR_MESSAGES = {
   PROFILE_FETCH_FAILED: '無法取得 LINE 帳號資訊，請稍後再試。',
   OAUTH_NOT_CONFIGURED: '系統尚未啟用 LINE Login OAuth 設定，請改用工號密碼登入。'
 };
-
-const selectedDemo = computed(() => {
-  const code = employeeNo.value.trim().toUpperCase();
-  return demoAccounts.value.find(a => a.employee_no === code) || demoAccounts.value[0] || null;
-});
-
-const selectedLineLabel = computed(() => {
-  if (!selectedDemo.value) return '陳小嵐';
-  return `${selectedDemo.value.name.split(' ')[0]}・${selectedDemo.value.employee_no}`;
-});
 
 const safeBindPictureUrl = computed(() => {
   const raw = bindSession.value?.picture_url;
@@ -496,35 +443,12 @@ async function fetchLineConfig() {
   }
 }
 
-async function fetchDemoAccounts() {
-  try {
-    const res = await apiFetch('/api/v1/auth/demo-accounts');
-    const result = await res.json();
-    if (result.code === 200) {
-      demoAccounts.value = result.data || [];
-    }
-  } catch (err) {
-    console.error('Failed to fetch demo accounts:', err);
-  }
-}
-
 onMounted(async () => {
   await Promise.all([
     handleLineOAuthCallback(),
-    fetchLineConfig(),
-    fetchDemoAccounts()
+    fetchLineConfig()
   ]);
-  if (!lineConfig.value.is_production && demoAccounts.value.length > 0 && !employeeNo.value) {
-    employeeNo.value = demoAccounts.value[0].employee_no;
-    password.value = 'csh1234';
-  }
 });
-
-function selectDemoAccount(acc) {
-  employeeNo.value = acc.employee_no;
-  password.value = 'csh1234';
-  errorMessage.value = '';
-}
 
 async function handleCredentialLogin() {
   errorMessage.value = '';
@@ -572,12 +496,11 @@ async function handleLineLogin() {
 
   isSubmitting.value = true;
   try {
-    const targetAccount = selectedDemo.value;
     const res = await apiFetch('/api/v1/auth/line-login', {
       method: 'POST',
       body: JSON.stringify({
-        line_user_id: targetAccount?.line_user_id || 'U1234567890abcdef',
-        employee_no: employeeNo.value || targetAccount?.employee_no || 'E2108'
+        line_user_id: 'U1234567890abcdef',
+        employee_no: employeeNo.value || 'E2108'
       })
     });
     const result = await res.json();
