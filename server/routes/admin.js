@@ -291,6 +291,87 @@ router.patch('/users/:id', (req, res) => {
   }
 });
 
+// DELETE /api/v1/admin/users/:id - Delete employee member (preserves immutable ledger audit history)
+router.delete('/users/:id', (req, res) => {
+  try {
+    const idx = db.data.users.findIndex(u => u.id === req.params.id);
+    if (idx === -1) {
+      return res.status(404).json({ code: 404, message: '找不到該會員資料' });
+    }
+
+    const user = db.data.users[idx];
+
+    if (req.user && req.user.id === user.id) {
+      return res.status(400).json({
+        code: 400,
+        message: '為確保系統管理運作，無法刪除目前登入中的系統管理員帳號'
+      });
+    }
+
+    if (user.role === 'ADMIN' && user.is_active) {
+      const remainingActiveAdmins = db.data.users.filter(
+        u => u.id !== user.id && u.role === 'ADMIN' && u.is_active
+      );
+      if (remainingActiveAdmins.length === 0) {
+        return res.status(400).json({
+          code: 400,
+          message: '系統至少須保留一位啟用中的系統管理員 (ADMIN)，無法刪除此帳號'
+        });
+      }
+    }
+
+    const maskedLine = user.line_user_id
+      ? `${String(user.line_user_id).slice(0, 1)}****${String(user.line_user_id).slice(-4)}`
+      : null;
+    const beforeVal = {
+      employee_no: user.employee_no,
+      name: user.name,
+      dept_code: user.dept_code,
+      role: user.role,
+      is_active: user.is_active,
+      line_user_id: maskedLine,
+      balance_at_deletion: db.getUserBalance(user.id)
+    };
+
+    // Remove member and clean up mutable session/tree state; preserve point_ledger & redemptions for accounting audit
+    db.data.users.splice(idx, 1);
+    if (db.data.tree_status && db.data.tree_status[user.id]) {
+      delete db.data.tree_status[user.id];
+    }
+    if (db.data.habits_status && db.data.habits_status[user.id]) {
+      delete db.data.habits_status[user.id];
+    }
+    if (user.card_uid && db.data.gym_sessions && db.data.gym_sessions[user.card_uid]) {
+      delete db.data.gym_sessions[user.card_uid];
+    }
+
+    db.save();
+
+    const reason = (req.body?.reason || req.query?.reason || '後台刪除會員帳號').toString().trim();
+    db.addAuditLog({
+      actor: getActorLabel(req),
+      action: 'DELETE_USER',
+      targetType: 'USER',
+      targetId: user.employee_no,
+      reason,
+      beforeVal,
+      afterVal: null,
+      traceId: req.traceId || null
+    });
+
+    return res.json({
+      code: 200,
+      message: `已刪除會員 ${user.name} (${user.employee_no})`,
+      data: {
+        deleted_id: user.id,
+        employee_no: user.employee_no
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ code: 500, message: err.message });
+  }
+});
+
 // POST /api/v1/admin/users/:id/adjust-points - Manual point adjustment with double-entry ledger & audit log
 router.post('/users/:id/adjust-points', (req, res) => {
   try {

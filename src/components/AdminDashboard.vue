@@ -384,6 +384,14 @@
                     >
                       調樹
                     </button>
+                    <button
+                      @click="openDeleteUserModal(u)"
+                      :disabled="currentUser && u.id === currentUser.id"
+                      :title="currentUser && u.id === currentUser.id ? '無法刪除目前登入中的帳號' : '刪除此會員'"
+                      class="px-2.5 py-1 rounded-pill bg-red-50 hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed text-nadeshiko text-[11px] font-serif border border-red-200 transition-colors"
+                    >
+                      刪除
+                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -1400,6 +1408,71 @@
         </form>
       </div>
     </div>
+
+    <!-- Modal: 刪除同仁會員二次確認 -->
+    <div v-if="deleteUserModal.open" class="fixed inset-0 z-50 bg-sumikuro/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-washi w-full max-w-md rounded-zen border border-nadeshiko/40 shadow-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-shiraki-dark pb-3">
+          <h3 class="font-serif font-bold text-nadeshiko">確認刪除同仁會員</h3>
+          <button type="button" @click="deleteUserModal.open = false" class="text-chausu hover:text-sumikuro">✕</button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-white border border-shiraki-dark space-y-1 text-xs font-serif">
+          <div class="flex items-center justify-between">
+            <span class="text-chausu">工號 / 姓名</span>
+            <span class="font-bold text-sumikuro">
+              <span class="font-mono text-wakatake mr-1">{{ deleteUserModal.user?.employee_no }}</span>
+              {{ deleteUserModal.user?.name }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-chausu">部門 / 角色</span>
+            <span class="text-sumikuro">{{ deleteUserModal.user?.dept_code }}（{{ deleteUserModal.user?.role }}）</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-chausu">目前點數餘額</span>
+            <span class="font-mono font-bold text-sumikuro">{{ deleteUserModal.user?.current_balance || 0 }} pt</span>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-nadeshiko font-serif leading-relaxed bg-nadeshiko/10 border border-nadeshiko/25 rounded-xl p-3">
+          此操作無法復原，刪除後該員工將無法登入（歷史點數帳本與兌換紀錄仍會保留供會計稽核）。
+        </p>
+
+        <div class="space-y-1 text-xs font-serif">
+          <label class="block text-chausu">刪除原因（寫入稽核日誌）</label>
+          <input
+            v-model.trim="deleteUserModal.reason"
+            type="text"
+            placeholder="例：員工離職 / 測試帳號清理"
+            class="w-full px-3 py-2 rounded-xl bg-white border border-shiraki-dark focus:outline-none focus:border-nadeshiko"
+          />
+        </div>
+
+        <div v-if="deleteUserModal.error" class="p-2.5 rounded-xl bg-nadeshiko/10 border border-nadeshiko/30 text-nadeshiko text-xs font-serif">
+          {{ deleteUserModal.error }}
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-shiraki-dark text-xs font-serif">
+          <button
+            type="button"
+            @click="deleteUserModal.open = false"
+            :disabled="deleteUserModal.deleting"
+            class="px-4 py-2 rounded-pill bg-shiraki text-sumikuro disabled:opacity-50"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            @click="confirmDeleteUser"
+            :disabled="deleteUserModal.deleting"
+            class="px-5 py-2 rounded-pill bg-nadeshiko hover:bg-red-700 disabled:opacity-50 text-white font-semibold transition-colors"
+          >
+            {{ deleteUserModal.deleting ? '刪除中...' : '確認刪除會員' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1472,6 +1545,14 @@ const treeModal = ref({
   user: null,
   exp: 0,
   dew: 0
+});
+
+const deleteUserModal = ref({
+  open: false,
+  user: null,
+  reason: '測試帳號清理 / 員工離職',
+  deleting: false,
+  error: ''
 });
 
 const catalogModal = ref({
@@ -1696,6 +1777,44 @@ async function toggleUserActive(u) {
     await loadAllAdminData();
   } else {
     alert(result.message);
+  }
+}
+
+function openDeleteUserModal(u) {
+  deleteUserModal.value = {
+    open: true,
+    user: u,
+    reason: '後台刪除會員帳號',
+    deleting: false,
+    error: ''
+  };
+}
+
+async function confirmDeleteUser() {
+  const target = deleteUserModal.value.user;
+  if (!target) return;
+  deleteUserModal.value.deleting = true;
+  deleteUserModal.value.error = '';
+  try {
+    const res = await apiFetch(`/api/v1/admin/users/${target.id}`, {
+      method: 'DELETE',
+      body: JSON.stringify({
+        reason: deleteUserModal.value.reason || '後台刪除會員帳號'
+      })
+    });
+    const result = await res.json();
+    if (result.code === 200) {
+      deleteUserModal.value.open = false;
+      showToast(result.message || `已刪除會員 ${target.name}`);
+      await loadAllAdminData();
+      emit('data-updated');
+    } else {
+      deleteUserModal.value.error = result.message || '刪除失敗';
+    }
+  } catch (err) {
+    deleteUserModal.value.error = '連線異常，請稍後再試';
+  } finally {
+    deleteUserModal.value.deleting = false;
   }
 }
 
