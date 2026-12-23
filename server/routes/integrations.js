@@ -508,6 +508,7 @@ router.post('/gym-entry-qr', (req, res) => {
 
 // 4.2b 取得啟用中之運動項目清單 (含專屬 QR Code、即時佔用狀態與當日使用次數)
 router.get('/sports', (req, res) => {
+  sweepExpiredGymSessions();
   const list = (db.data.sport_items || [])
     .filter(s => s.is_active !== false)
     .map(s => db.enrichSportItem(s, req.user?.id || null));
@@ -527,7 +528,7 @@ router.post('/gym-access', (req, res) => {
       entry_method = 'RFID', // 'QR_SCAN' | 'RFID'
       qr_code = null,
       sport_id = null,
-      force_duration_mins = 35 // for simulation of 30+ mins workout
+      force_duration_mins = 0
     } = req.body;
 
     const user = db.getUserByCardUid(card_uid) || db.getUser(req.user?.id);

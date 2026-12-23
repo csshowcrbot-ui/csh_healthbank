@@ -57,77 +57,47 @@
               </div>
             </div>
 
-            <!-- Sport Item Selector -->
-            <div v-if="!activeGymSession && sportItems.length > 0" class="mb-3">
-              <label class="block text-[11px] text-chausu font-serif mb-1">選擇體能運動項目</label>
-              <select
-                v-model="selectedSportId"
-                @change="gymQrStepOpen && openGymQrEntry()"
-                class="w-full h-9 px-2.5 rounded-lg bg-shiraki-light border border-shiraki-dark text-xs font-serif text-sumikuro"
-              >
-                <option v-for="s in sportItems" :key="s.id" :value="s.id">
-                  {{ s.icon || '🏃' }} {{ s.name }}（{{ s.min_duration_mins }}分・+{{ s.reward_points }}pt・{{ s.usage_mode === 'SINGLE' ? (s.active_users_count > 0 ? `限1人｜${s.occupied_by?.[0]?.user_name || '使用中'}` : '限1人') : `可多人｜${s.active_users_count || 0}人使用中` }}・{{ (s.daily_limit ?? 1) === 0 ? '不限次數' : `今日${s.user_today_usage || 0}/${s.daily_limit ?? 1}次` }}）
-                </option>
-              </select>
-            </div>
-
-            <!-- QR Code Entry Scanner Step -->
+            <!-- Direct Camera QR Code Entry Scanner Step (No Sport Dropdown Needed) -->
             <div
               v-if="gymQrStepOpen && !activeGymSession"
               class="mb-3 p-3.5 rounded-xl bg-shiraki-light border border-blue-200 space-y-3"
             >
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-serif font-bold text-blue-700 flex items-center gap-1.5">
-                  <span>📱</span> 刷卡感應完成・請掃描門禁 QR Code 進場
+                  <span>📷</span> 請直接掃描體能器材 QR Code 進場
                 </span>
-                <button
-                  @click="openGymQrEntry"
-                  :disabled="loadingGym"
-                  class="text-[11px] text-blue-600 hover:underline font-serif"
-                >
-                  🔄 重新產製 QR
-                </button>
+                <span class="text-[10px] text-chausu font-serif">自動辨識運動項目</span>
               </div>
 
-              <!-- QR Display & Camera Scanner -->
+              <!-- Camera Scanner Viewfinder -->
               <div class="flex flex-col items-center bg-white p-3 rounded-xl border border-dashed border-blue-300 relative overflow-hidden">
-                <div v-if="cameraActive" class="w-full max-w-[200px] aspect-square bg-black rounded-lg overflow-hidden relative">
+                <div v-if="cameraActive" class="w-full max-w-[240px] aspect-square bg-black rounded-lg overflow-hidden relative">
                   <video ref="videoEl" autoplay playsinline muted class="w-full h-full object-cover"></video>
                   <div class="scan-laser"></div>
                 </div>
-                <div v-else class="relative p-1.5 bg-white rounded-lg">
-                  <img v-if="gymQrImageUrl" :src="gymQrImageUrl" alt="Gym Entry QR Code" class="w-36 h-36 object-contain" />
-                  <div v-else class="w-36 h-36 flex items-center justify-center text-xs text-chausu">
-                    正在產生門禁 QR...
-                  </div>
-                  <div v-if="gymQrImageUrl" class="scan-laser"></div>
+                <div v-else class="w-full max-w-[240px] aspect-square bg-shiraki-light rounded-lg flex flex-col items-center justify-center text-center px-4 gap-2 border border-shiraki-dark">
+                  <span class="text-3xl">📷</span>
+                  <p class="text-xs font-serif text-sumikuro font-semibold">點擊下方「開啟相機掃碼」</p>
+                  <p class="text-[10px] text-chausu leading-relaxed">將鏡頭對準器材上的專屬 QR Code，掃描後將自動辨識項目並開始計時。</p>
                 </div>
 
-                <div class="mt-2 text-center">
-                  <div class="font-mono text-[10px] font-bold text-sumikuro bg-shiraki-light px-2 py-0.5 rounded border border-shiraki-dark">
-                    {{ gymQrData?.qr_code }}
-                  </div>
-                  <p class="text-[10px] text-chausu mt-1">
-                    項目：{{ gymQrData?.sport_name || '體能教室運動' }} ({{ gymQrData?.usage_mode === 'SINGLE' ? '同時間限 1 人' : '可同時多人' }}・{{ (gymQrData?.daily_limit ?? 1) === 0 ? '當日不限次' : `當日限 ${gymQrData?.daily_limit ?? 1} 次` }})・場域：{{ gymQrData?.gate_id || 'GYM-GATE-01' }}
-                  </p>
-                  <p class="text-[10px] text-chausu">
-                    感應證號：{{ currentEmployee.card_uid }}
-                  </p>
-                </div>
+                <p class="text-[10px] text-chausu mt-2">
+                  感應帳號 / 證號：<span class="font-mono font-semibold text-sumikuro">{{ resolvedCardUid }}</span>
+                </p>
               </div>
 
-              <!-- Camera message -->
+              <!-- Camera status / fallback message -->
               <p v-if="cameraMessage" class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                 {{ cameraMessage }}
               </p>
 
-              <!-- QR Code Input (for barcode gun / manual / verified token) -->
+              <!-- Fallback Manual QR Code Input -->
               <div>
-                <label class="block text-[11px] text-chausu font-serif mb-1">門禁掃碼結果 / 條碼序號</label>
+                <label class="block text-[11px] text-chausu font-serif mb-1">門禁掃碼結果 / 手動輸入條碼序號</label>
                 <input
                   v-model.trim="scannedQrCode"
                   type="text"
-                  placeholder="CSH-GYM-QR-..."
+                  placeholder="掃描 QR Code 後自動帶入（例：CSH-SPORT-TREADMILL）"
                   class="w-full h-8 px-2.5 rounded-lg bg-white border border-shiraki-dark font-mono text-xs text-sumikuro"
                 />
               </div>
@@ -142,14 +112,14 @@
                   :disabled="loadingGym || !scannedQrCode"
                   class="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-serif rounded-pill shadow-sm transition-all"
                 >
-                  {{ loadingGym ? 'QR 驗證進場中...' : '📲 掃描 QR Code 確認進場' }}
+                  {{ loadingGym ? 'QR 驗證進場中...' : '📲 確認掃碼進場' }}
                 </button>
                 <button
                   type="button"
                   @click="toggleCameraScan"
                   class="py-2 px-3 bg-white hover:bg-shiraki border border-shiraki-dark text-sumikuro text-xs font-serif rounded-pill transition-all"
                 >
-                  {{ cameraActive ? '關閉鏡頭' : '📷 相機掃碼' }}
+                  {{ cameraActive ? '關閉鏡頭' : '📷 開啟相機掃碼' }}
                 </button>
                 <button
                   type="button"
@@ -335,7 +305,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
-import QRCode from 'qrcode';
+import jsQR from 'jsqr';
 import { apiFetch } from '../utils/api.js';
 
 const props = defineProps({
@@ -367,8 +337,6 @@ const sportItems = ref([]);
 const selectedSportId = ref('');
 
 const gymQrStepOpen = ref(false);
-const gymQrData = ref(null);
-const gymQrImageUrl = ref('');
 const scannedQrCode = ref('');
 const gymQrError = ref('');
 const cameraActive = ref(false);
@@ -378,6 +346,7 @@ const nowTick = ref(Date.now());
 let mediaStream = null;
 let scanInterval = null;
 let countdownTimer = null;
+let scanCanvas = null;
 
 const resolvedCardUid = computed(
   () => props.currentEmployee?.card_uid || props.currentEmployee?.employee_no || 'CARD-CSH-8821'
@@ -521,42 +490,14 @@ async function triggerPosEvent() {
 }
 
 async function openGymQrEntry(options = {}) {
-  const autoStartCamera = Boolean(options?.autoStartCamera);
-  loadingGym.value = true;
+  const autoStartCamera = options?.autoStartCamera !== false;
   gymQrError.value = '';
   cameraMessage.value = '';
-  try {
-    const res = await apiFetch('/api/v1/integrations/gym-entry-qr', {
-      method: 'POST',
-      body: JSON.stringify({
-        card_uid: resolvedCardUid.value,
-        sport_id: selectedSportId.value || null
-      })
-    });
-    const result = await res.json();
-    if (result.code !== 200 || !result.data?.qr_code) {
-      throw new Error(result.message || '無法產製進場 QR Code');
-    }
-
-    gymQrData.value = result.data;
-    scannedQrCode.value = result.data.qr_code;
-    gymQrImageUrl.value = await QRCode.toDataURL(result.data.qr_code, {
-      width: 180,
-      margin: 1,
-      color: {
-        dark: '#2B2D2F',
-        light: '#FFFFFF'
-      }
-    });
-    gymQrStepOpen.value = true;
-    if (autoStartCamera && !cameraActive.value) {
-      await nextTick();
-      await startCameraScan();
-    }
-  } catch (err) {
-    gymQrError.value = '產製門禁 QR Code 失敗: ' + err.message;
-  } finally {
-    loadingGym.value = false;
+  scannedQrCode.value = '';
+  gymQrStepOpen.value = true;
+  if (autoStartCamera && !cameraActive.value) {
+    await nextTick();
+    await startCameraScan();
   }
 }
 
@@ -574,8 +515,7 @@ async function confirmGymQrEntry() {
         action: 'ENTRY',
         card_uid: resolvedCardUid.value,
         entry_method: 'QR_SCAN',
-        qr_code: scannedQrCode.value,
-        sport_id: selectedSportId.value || null
+        qr_code: scannedQrCode.value
       })
     });
     const result = await res.json();
@@ -627,20 +567,40 @@ async function startCameraScan() {
         try {
           const codes = await detector.detect(videoEl.value);
           if (codes.length > 0 && codes[0].rawValue) {
-            scannedQrCode.value = codes[0].rawValue;
+            scannedQrCode.value = codes[0].rawValue.trim();
             stopCamera();
             await confirmGymQrEntry();
           }
         } catch {
           // Ignore transient frame detection errors
         }
-      }, 400);
+      }, 300);
     } else {
-      cameraMessage.value = '鏡頭已啟動，但此瀏覽器不支援自動 QR 辨識，請確認序號後點擊進場。';
+      // Universal canvas + jsQR fallback (supports iOS Safari & LINE in-app browser)
+      if (!scanCanvas) {
+        scanCanvas = document.createElement('canvas');
+      }
+      const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+      scanInterval = setInterval(async () => {
+        if (!videoEl.value || videoEl.value.readyState < 2 || !ctx) return;
+        const w = videoEl.value.videoWidth;
+        const h = videoEl.value.videoHeight;
+        if (!w || !h) return;
+        scanCanvas.width = w;
+        scanCanvas.height = h;
+        ctx.drawImage(videoEl.value, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const decoded = jsQR(imageData.data, w, h, { inversionAttempts: 'dontInvert' });
+        if (decoded && decoded.data) {
+          scannedQrCode.value = decoded.data.trim();
+          stopCamera();
+          await confirmGymQrEntry();
+        }
+      }, 250);
     }
   } catch {
     stopCamera();
-    cameraMessage.value = '無法開啟相機鏡頭（無攝影機或權限未開啟），請直接點擊「掃描 QR Code 確認進場」。';
+    cameraMessage.value = '無法開啟相機鏡頭（無攝影機或權限未開啟），請手動輸入器材條碼序號後點擊進場。';
   }
 }
 
