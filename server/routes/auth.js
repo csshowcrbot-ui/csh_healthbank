@@ -496,75 +496,149 @@ router.post('/line/bind', (req, res) => {
     }
 
     const normalizedEmpNo = String(employee_no).trim().toUpperCase();
-    const user = db.data.users.find(
+    let user = db.data.users.find(
       u => u.employee_no.toUpperCase() === normalizedEmpNo
     );
 
-    if (!user) {
-      return res.status(401).json({
-        code: 401,
-        message: `查無員工工號「${normalizedEmpNo}」`
-      });
-    }
-
-    if (!user.is_active) {
-      return res.status(403).json({
-        code: 403,
-        message: '此員工帳號已停用，無法進行 LINE 綁定，請洽職安衛室或人資課'
-      });
-    }
-
-    const expectedPassword = user.password || DEFAULT_DEMO_PASSWORD;
-    if (String(password) !== expectedPassword) {
-      return res.status(401).json({
-        code: 401,
-        message: '登入密碼錯誤，請再確認一次'
-      });
-    }
-
-    // Ensure this line_user_id is not already occupied by another active employee account
+    // Ensure this line_user_id is not already occupied by another active account
     const conflictUser = db.data.users.find(
-      u => u.line_user_id === record.line_user_id && u.is_active && u.id !== user.id
+      u => u.line_user_id === record.line_user_id && u.is_active && (!user || u.id !== user.id)
     );
     if (conflictUser) {
       return res.status(409).json({
         code: 409,
-        message: '此 LINE 帳號已綁定其他院內啟用員工帳號，請洽職安衛室或資訊室協助處理'
+        message: '此 LINE 帳號已綁定其他啟用中的帳號，請洽職安衛室或資訊室協助處理'
       });
     }
 
-    const previousMaskedLineUid = user.line_user_id ? maskLineUserId(user.line_user_id) : null;
     const maskedLineUid = maskLineUserId(record.line_user_id);
+    let isNewAccount = false;
 
-    user.line_user_id = record.line_user_id;
-    user.updated_at = new Date().toISOString();
-    db.save();
+    if (!user) {
+      // Allow non-pre-registered / guest / new employee IDs to self-register as STAFF and bind LINE
+      if (!/^[A-Z0-9_-]{2,32}$/.test(normalizedEmpNo)) {
+        return res.status(400).json({
+          code: 400,
+          message: '帳號 / 工號格式僅允許 2～32 碼英數字、底線或連字號'
+        });
+      }
+      if (String(password).length < 4) {
+        return res.status(400).json({
+          code: 400,
+          message: '首次建立帳號請設定至少 4 碼的登入密碼'
+        });
+      }
 
-    // Consume bind ticket once binding succeeds
-    lineBindTicketStore.delete(ticketKey);
+      const now = new Date().toISOString();
+      const newUserId = crypto.randomUUID();
+      const customName = req.body?.name ? String(req.body.name).trim() : '';
+      const customDept = req.body?.dept_code ? String(req.body.dept_code).trim() : '';
 
-    db.addAuditLog({
-      actor: `${user.employee_no} (${user.name})`,
-      action: 'LINE_ACCOUNT_BOUND',
-      targetType: 'USER',
-      targetId: user.employee_no,
-      reason: `員工工號 ${user.employee_no} 透過 LINE OAuth 完成首次帳號綁定（LINE UID: ${maskedLineUid}）`,
-      beforeVal: { masked_line_user_id: previousMaskedLineUid },
-      afterVal: {
-        employee_no: user.employee_no,
-        masked_line_user_id: maskedLineUid,
-        display_name: record.display_name
-      },
-      traceId: req.traceId
-    });
+      user = {
+        id: newUserId,
+        employee_no: normalizedEmpNo,
+        line_user_id: record.line_user_id,
+        card_uid: null,
+        name: customName || record.display_name || normalizedEmpNo,
+        dept_code: customDept || 'LINE 綁定會員',
+        role: 'STAFF',
+        password: String(password),
+        is_active: true,
+        created_at: now,
+        updated_at: now
+      };
+
+      db.data.users.push(user);
+      db.data.tree_status[newUserId] = {
+        user_id: newUserId,
+        companion_type: 'BAMBOO',
+        has_reached_lv5: false,
+        current_level: 1,
+        total_exp: 0,
+        pending_dew: 2,
+        last_watered_at: null,
+        updated_at: now
+      };
+      db.data.habits_status[newUserId] = {
+        vegetarian_today: false,
+        vegetarian_time: null,
+        gym_today: false,
+        gym_time: null,
+        education_enrolled: false,
+        checkup_completed: false,
+        cancer_screen_completed: false
+      };
+      db.save();
+
+      isNewAccount = true;
+      lineBindTicketStore.delete(ticketKey);
+
+      db.addAuditLog({
+        actor: `${user.employee_no} (${user.name})`,
+        action: 'LINE_SELF_REGISTER_AND_BIND',
+        targetType: 'USER',
+        targetId: user.employee_no,
+        reason: `首次以 LINE OAuth 自助建立帳號 ${user.employee_no} 並完成綁定（LINE UID: ${maskedLineUid}）`,
+        beforeVal: null,
+        afterVal: {
+          employee_no: user.employee_no,
+          name: user.name,
+          dept_code: user.dept_code,
+          role: user.role,
+          masked_line_user_id: maskedLineUid
+        },
+        traceId: req.traceId
+      });
+    } else {
+      if (!user.is_active) {
+        return res.status(403).json({
+          code: 403,
+          message: '此員工帳號已停用，無法進行 LINE 綁定，請洽職安衛室或人資課'
+        });
+      }
+
+      const expectedPassword = user.password || DEFAULT_DEMO_PASSWORD;
+      if (String(password) !== expectedPassword) {
+        return res.status(401).json({
+          code: 401,
+          message: '登入密碼錯誤，請再確認一次'
+        });
+      }
+
+      const previousMaskedLineUid = user.line_user_id ? maskLineUserId(user.line_user_id) : null;
+      user.line_user_id = record.line_user_id;
+      user.updated_at = new Date().toISOString();
+      db.save();
+
+      // Consume bind ticket once binding succeeds
+      lineBindTicketStore.delete(ticketKey);
+
+      db.addAuditLog({
+        actor: `${user.employee_no} (${user.name})`,
+        action: 'LINE_ACCOUNT_BOUND',
+        targetType: 'USER',
+        targetId: user.employee_no,
+        reason: `員工工號 ${user.employee_no} 透過 LINE OAuth 完成首次帳號綁定（LINE UID: ${maskedLineUid}）`,
+        beforeVal: { masked_line_user_id: previousMaskedLineUid },
+        afterVal: {
+          employee_no: user.employee_no,
+          masked_line_user_id: maskedLineUid,
+          display_name: record.display_name
+        },
+        traceId: req.traceId
+      });
+    }
 
     const token = signUserToken(user);
     return res.json({
       code: 200,
-      message: `LINE 帳號已成功綁定工號 ${user.employee_no}，歡迎回來，${user.name}`,
+      message: isNewAccount
+        ? `已為您建立帳號 ${user.employee_no} 並完成 LINE 綁定，歡迎加入，${user.name}`
+        : `LINE 帳號已成功綁定工號 ${user.employee_no}，歡迎回來，${user.name}`,
       data: {
         token,
         user: sanitizeUser(user),
+        is_new_account: isNewAccount,
         line_profile: {
           display_name: record.display_name,
           picture_url: record.picture_url

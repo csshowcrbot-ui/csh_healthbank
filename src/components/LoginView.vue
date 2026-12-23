@@ -77,23 +77,23 @@
               {{ bindSession.display_name }}
             </p>
             <p class="text-[11px] text-chausu font-serif mt-0.5 leading-relaxed">
-              請驗證您的院內工號與密碼，完成後即可使用 LINE 一鍵登入
+              輸入院內工號（或自訂帳號）與密碼；若為新帳號系統將自動建立並完成 LINE 一鍵綁定
             </p>
           </div>
         </div>
 
         <form @submit.prevent="handleLineBindSubmit" class="space-y-4">
-          <!-- Bind Employee Number -->
+          <!-- Bind Employee Number / Account ID -->
           <div class="space-y-1.5">
             <label for="bind-employee-no" class="block text-xs font-serif text-sumikuro">
-              員工工號
+              員工工號 / 登入帳號
             </label>
             <input
               id="bind-employee-no"
               v-model.trim="bindEmployeeNo"
               type="text"
               autocomplete="username"
-              placeholder="請輸入院內工號（例：E2108）"
+              placeholder="請輸入院內工號或自訂帳號（例：Q601441）"
               class="w-full h-11 px-3.5 rounded-xl bg-washi border border-shiraki-dark text-sm text-sumikuro placeholder:text-chausu/70 focus:outline-none focus:border-wakatake focus:ring-2 focus:ring-wakatake/15 transition-all font-mono uppercase"
             />
           </div>
@@ -109,7 +109,7 @@
                 v-model="bindPassword"
                 :type="showBindPassword ? 'text' : 'password'"
                 autocomplete="current-password"
-                placeholder="請輸入院內登入密碼"
+                placeholder="既有帳號請輸入密碼；新帳號請設定 4 碼以上密碼"
                 class="w-full h-11 pl-3.5 pr-12 rounded-xl bg-washi border border-shiraki-dark text-sm text-sumikuro placeholder:text-chausu/70 focus:outline-none focus:border-wakatake focus:ring-2 focus:ring-wakatake/15 transition-all"
               />
               <button
