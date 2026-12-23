@@ -616,34 +616,38 @@ router.post('/gym-access', (req, res) => {
 
       // Check duration
       const startTime = new Date(session.start_time);
-      let durationMins = Math.round((now.getTime() - startTime.getTime()) / (1000 * 60));
+      const elapsedMs = Math.max(0, now.getTime() - startTime.getTime());
+      let durationMins = Math.floor(elapsedMs / (1000 * 60));
 
-      // Allow simulated override if real time passed is less
-      if (force_duration_mins) {
+      // Allow simulated override only outside production (for automated tests)
+      if (force_duration_mins && process.env.NODE_ENV !== 'production') {
         durationMins = Math.max(durationMins, Number(force_duration_mins));
       }
 
-      delete db.data.gym_sessions[card_uid];
-      db.save();
-
       if (durationMins < requiredMins) {
+        const remainingMins = Math.max(1, requiredMins - durationMins);
         db.addHardwareLog({
           source: 'GYM_DOOR_EXIT',
-          rawPayload: { card_uid, durationMins, sport_name: sportName },
+          rawPayload: { card_uid, durationMins, requiredMins, sport_name: sportName },
           status: 'DURATION_INSUFFICIENT',
-          message: `【體能教室刷退】${user.name}（${sportName}）運動時間 ${durationMins} 分鐘，未滿 ${requiredMins} 分鐘，未核發點數。`
+          message: `【體能教室刷退受阻】${user.name}（${sportName}）目前運動 ${durationMins} 分鐘，尚未滿 ${requiredMins} 分鐘（尚餘 ${remainingMins} 分鐘），請繼續運動。`
         });
 
-        return res.json({
-          code: 200,
-          message: `運動時間為 ${durationMins} 分鐘（需滿 ${requiredMins} 分鐘），本次未核發點數`,
+        return res.status(400).json({
+          code: 400,
+          message: `尚未滿 ${requiredMins} 分鐘（目前 ${durationMins} 分鐘，尚餘 ${remainingMins} 分鐘），滿 ${requiredMins} 分鐘後才能刷退`,
           data: {
             action: 'EXIT',
             durationMins,
+            requiredMins,
+            remainingMins,
             qualified: false
           }
         });
       }
+
+      delete db.data.gym_sessions[card_uid];
+      db.save();
 
       // Qualified: award sport points and dew
       const todayDate = now.toISOString().slice(0, 10);

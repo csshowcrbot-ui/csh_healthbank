@@ -44,7 +44,16 @@
               </div>
               <div v-if="activeGymSession?.sport_name" class="flex items-center justify-between text-[11px] text-blue-800">
                 <span class="text-gray-600">進行項目：</span>
-                <span class="font-serif font-semibold">{{ activeGymSession.sport_name }} (需滿 {{ activeGymSession.min_duration_mins || 30 }} 分)</span>
+                <span class="font-serif font-semibold">{{ activeGymSession.sport_name }} (需滿 {{ requiredGymMins }} 分)</span>
+              </div>
+              <div v-if="activeGymSession" class="flex items-center justify-between text-[11px] pt-1 border-t border-blue-200/70">
+                <span class="text-gray-600">計時進度：</span>
+                <span v-if="canGymExit" class="font-serif font-semibold text-emerald-700">
+                  ✅ 已滿 {{ requiredGymMins }} 分鐘，可立即刷退
+                </span>
+                <span v-else class="font-mono font-semibold text-blue-700">
+                  已運動 {{ formatDuration(elapsedGymSeconds) }}・尚餘 {{ formatDuration(remainingGymSeconds) }} 可刷退
+                </span>
               </div>
             </div>
 
@@ -154,7 +163,7 @@
 
             <div class="grid grid-cols-2 gap-2">
               <button
-                @click="openGymQrEntry"
+                @click="openGymQrEntry({ autoStartCamera: true })"
                 :disabled="loadingGym || !!activeGymSession"
                 class="py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-serif rounded-pill shadow-sm transition-all"
               >
@@ -162,10 +171,13 @@
               </button>
               <button
                 @click="triggerGymExit"
-                :disabled="loadingGym || !activeGymSession"
-                class="py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-serif rounded-pill shadow-sm transition-all"
+                :disabled="loadingGym || !canGymExit"
+                :title="activeGymSession && !canGymExit ? `尚餘 ${formatDuration(remainingGymSeconds)}，滿 ${requiredGymMins} 分鐘後才能刷退` : ''"
+                class="py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-serif rounded-pill shadow-sm transition-all"
               >
-                ② 滿 30 分鐘刷退 (+1 pt)
+                <span v-if="!activeGymSession">② 滿 {{ requiredGymMins }} 分鐘刷退 (+1 pt)</span>
+                <span v-else-if="canGymExit">② 已滿 {{ requiredGymMins }} 分鐘・立即刷退</span>
+                <span v-else>② 尚餘 {{ formatDuration(remainingGymSeconds) }} 可刷退</span>
               </button>
             </div>
           </div>
@@ -322,7 +334,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import QRCode from 'qrcode';
 import { apiFetch } from '../utils/api.js';
 
@@ -362,26 +374,81 @@ const gymQrError = ref('');
 const cameraActive = ref(false);
 const cameraMessage = ref('');
 const videoEl = ref(null);
+const nowTick = ref(Date.now());
 let mediaStream = null;
 let scanInterval = null;
+let countdownTimer = null;
+
+const resolvedCardUid = computed(
+  () => props.currentEmployee?.card_uid || props.currentEmployee?.employee_no || 'CARD-CSH-8821'
+);
+
+const requiredGymMins = computed(() => Number(props.activeGymSession?.min_duration_mins || 30));
+
+const elapsedGymSeconds = computed(() => {
+  if (!props.activeGymSession?.start_time) return 0;
+  const startMs = Date.parse(props.activeGymSession.start_time);
+  if (Number.isNaN(startMs)) return 0;
+  return Math.max(0, Math.floor((nowTick.value - startMs) / 1000));
+});
+
+const remainingGymSeconds = computed(() => {
+  if (!props.activeGymSession) return requiredGymMins.value * 60;
+  return Math.max(0, requiredGymMins.value * 60 - elapsedGymSeconds.value);
+});
+
+const canGymExit = computed(() => Boolean(props.activeGymSession) && remainingGymSeconds.value <= 0);
+
+function startCountdownTimer() {
+  if (countdownTimer) return;
+  nowTick.value = Date.now();
+  countdownTimer = setInterval(() => {
+    nowTick.value = Date.now();
+  }, 1000);
+}
+
+function stopCountdownTimer() {
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+}
+
+function formatDuration(totalSeconds) {
+  const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 onMounted(() => {
   fetchLogs();
   fetchSports();
+  if (props.isOpen) {
+    startCountdownTimer();
+    if (!props.activeGymSession) {
+      openGymQrEntry({ autoStartCamera: true });
+    }
+  }
 });
 
 onUnmounted(() => {
   stopCamera();
+  stopCountdownTimer();
 });
 
 watch(
   () => props.isOpen,
-  (val) => {
+  async (val) => {
     if (val) {
-      fetchLogs();
-      fetchSports();
+      startCountdownTimer();
+      await Promise.all([fetchLogs(), fetchSports()]);
+      if (!props.activeGymSession) {
+        await openGymQrEntry({ autoStartCamera: true });
+      }
     } else {
       stopCamera();
+      stopCountdownTimer();
     }
   }
 );
@@ -437,7 +504,8 @@ async function triggerPosEvent() {
   }
 }
 
-async function openGymQrEntry() {
+async function openGymQrEntry(options = {}) {
+  const autoStartCamera = Boolean(options?.autoStartCamera);
   loadingGym.value = true;
   gymQrError.value = '';
   cameraMessage.value = '';
@@ -445,7 +513,7 @@ async function openGymQrEntry() {
     const res = await apiFetch('/api/v1/integrations/gym-entry-qr', {
       method: 'POST',
       body: JSON.stringify({
-        card_uid: props.currentEmployee.card_uid,
+        card_uid: resolvedCardUid.value,
         sport_id: selectedSportId.value || null
       })
     });
@@ -465,8 +533,12 @@ async function openGymQrEntry() {
       }
     });
     gymQrStepOpen.value = true;
+    if (autoStartCamera && !cameraActive.value) {
+      await nextTick();
+      await startCameraScan();
+    }
   } catch (err) {
-    alert('產製門禁 QR Code 失敗: ' + err.message);
+    gymQrError.value = '產製門禁 QR Code 失敗: ' + err.message;
   } finally {
     loadingGym.value = false;
   }
@@ -484,7 +556,7 @@ async function confirmGymQrEntry() {
       method: 'POST',
       body: JSON.stringify({
         action: 'ENTRY',
-        card_uid: props.currentEmployee.card_uid,
+        card_uid: resolvedCardUid.value,
         entry_method: 'QR_SCAN',
         qr_code: scannedQrCode.value,
         sport_id: selectedSportId.value || null
@@ -510,7 +582,11 @@ async function toggleCameraScan() {
     stopCamera();
     return;
   }
+  await startCameraScan();
+}
 
+async function startCameraScan() {
+  if (cameraActive.value) return;
   cameraMessage.value = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     cameraMessage.value = '目前環境不支援瀏覽器相機擷取，請使用「掃描 QR Code 確認進場」完成模擬。';
@@ -572,19 +648,26 @@ function cancelGymQrStep() {
 }
 
 async function triggerGymExit() {
+  if (!canGymExit.value) {
+    alert(`運動時間尚未滿 ${requiredGymMins.value} 分鐘（尚餘 ${formatDuration(remainingGymSeconds.value)}），滿 ${requiredGymMins.value} 分鐘後才能刷退。`);
+    return;
+  }
   loadingGym.value = true;
   try {
     const res = await apiFetch('/api/v1/integrations/gym-access', {
       method: 'POST',
       body: JSON.stringify({
         action: 'EXIT',
-        card_uid: props.currentEmployee.card_uid,
-        force_duration_mins: 35 // simulate reaching >= 30 mins
+        card_uid: resolvedCardUid.value
       })
     });
     const result = await res.json();
     await Promise.all([fetchLogs(), fetchSports()]);
-    emit('hardware-triggered', result);
+    if (result.code === 200) {
+      emit('hardware-triggered', result);
+    } else {
+      alert(result.message || '尚未達到刷退門檻');
+    }
   } catch (err) {
     alert('門禁刷退感應失敗: ' + err.message);
   } finally {
