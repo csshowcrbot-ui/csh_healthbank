@@ -192,9 +192,31 @@ function getConfiguredHabitRewards(habitKey, defaultPoints, defaultDew) {
   };
 }
 
+function findUserActiveGymSessionEntry(user, requestedCardUid = null) {
+  const sessions = db.data.gym_sessions || {};
+  if (requestedCardUid && sessions[requestedCardUid]) {
+    return { key: requestedCardUid, session: sessions[requestedCardUid] };
+  }
+  if (user?.card_uid && sessions[user.card_uid]) {
+    return { key: user.card_uid, session: sessions[user.card_uid] };
+  }
+  if (user?.employee_no && sessions[user.employee_no]) {
+    return { key: user.employee_no, session: sessions[user.employee_no] };
+  }
+  if (user?.id) {
+    for (const [key, session] of Object.entries(sessions)) {
+      if (session && session.user_id === user.id) {
+        return { key, session };
+      }
+    }
+  }
+  return { key: null, session: null };
+}
+
 // GET /api/v1/tasks/today - Get today's configured Japanese habit tasks status
 router.get('/today', (req, res) => {
   try {
+    sweepExpiredGymSessions();
     const user = db.getUser(req.user?.id);
     const todayDate = new Date().toISOString().slice(0, 10);
     const habit = db.data.habits_status[user.id] || {
@@ -240,7 +262,7 @@ router.get('/today', (req, res) => {
           card_uid: user.card_uid
         },
         tasks,
-        active_gym_session: db.data.gym_sessions[user.card_uid] || null
+        active_gym_session: findUserActiveGymSessionEntry(user).session || null
       }
     });
   } catch (err) {
@@ -532,7 +554,10 @@ router.post('/gym-access', (req, res) => {
     } = req.body;
 
     const user = db.getUserByCardUid(card_uid) || db.getUser(req.user?.id);
-    const session = db.data.gym_sessions[card_uid];
+    const resolvedKey = card_uid || user?.card_uid || user?.employee_no || user?.id;
+    const foundSession = findUserActiveGymSessionEntry(user, resolvedKey);
+    const session = foundSession.session;
+    const sessionKey = foundSession.key || resolvedKey;
     const now = new Date();
 
     // Determine if Entry or Exit
@@ -727,7 +752,9 @@ router.post('/gym-access', (req, res) => {
     } else {
       // Exit action
       sweepExpiredGymSessions(now);
-      const activeSession = db.data.gym_sessions[card_uid];
+      const refreshed = findUserActiveGymSessionEntry(user, sessionKey);
+      const activeSession = refreshed.session;
+      const activeSessionKey = refreshed.key || sessionKey;
       if (!activeSession) {
         return res.status(400).json({
           code: 400,
@@ -771,7 +798,7 @@ router.post('/gym-access', (req, res) => {
       }
 
       const { rewardPoints, rewardDew, newBalance } = completeGymExitSession({
-        cardUid: card_uid,
+        cardUid: activeSessionKey,
         session: activeSession,
         user,
         now,
