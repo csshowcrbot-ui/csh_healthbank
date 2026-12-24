@@ -86,10 +86,65 @@
                 </p>
               </div>
 
-              <!-- Camera status / fallback message -->
-              <p v-if="cameraMessage" class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
-                {{ cameraMessage }}
-              </p>
+              <!-- Camera status / OS settings redirect & photo fallback -->
+              <div
+                v-if="cameraMessage || cameraPermissionBlocked"
+                class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2.5"
+              >
+                <p class="leading-relaxed font-serif">{{ cameraMessage }}</p>
+
+                <div v-if="cameraPermissionBlocked" class="space-y-2">
+                  <!-- OS-specific instructions -->
+                  <p class="text-[10px] text-amber-700 leading-relaxed bg-white/80 rounded-lg px-2.5 py-1.5 border border-amber-200/70">
+                    <template v-if="isIOS">
+                      <strong>iOS 開啟步驟：</strong>開啟「設定」→ 往下找「{{ isLineInAppBrowser ? 'LINE' : 'Safari' }}」→ 開啟「相機」權限，完成後返回重新整理。
+                    </template>
+                    <template v-else-if="isAndroid">
+                      <strong>Android 開啟步驟：</strong>開啟「設定」→「應用程式」→「{{ isLineInAppBrowser ? 'LINE' : 'Chrome / 瀏覽器' }}」→「權限」→「相機」→ 選擇「使用應用程式時允許」。
+                    </template>
+                    <template v-else>
+                      <strong>瀏覽器開啟步驟：</strong>點擊網址列左側鎖頭／相機圖示 → 將「相機」權限設為「允許」後重新整理。
+                    </template>
+                  </p>
+
+                  <!-- Action buttons: Open OS Settings / External Browser / Native Photo Capture -->
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      v-if="isAndroid || isIOS"
+                      type="button"
+                      @click="openDeviceCameraSettings"
+                      class="flex-1 min-w-[130px] py-1.5 px-3 rounded-pill bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-serif font-semibold shadow-sm transition-colors"
+                    >
+                      ⚙️ 前往 {{ isIOS ? 'iOS' : 'Android' }} 相機設定
+                    </button>
+                    <button
+                      v-if="isLineInAppBrowser"
+                      type="button"
+                      @click="openInExternalBrowser"
+                      class="py-1.5 px-3 rounded-pill bg-white hover:bg-shiraki border border-amber-300 text-amber-800 text-[11px] font-serif transition-colors"
+                    >
+                      🌐 用外部瀏覽器開啟
+                    </button>
+                    <button
+                      type="button"
+                      @click="triggerPhotoQrCapture"
+                      class="w-full py-1.5 px-3 rounded-pill bg-wakatake hover:bg-wakatake-dark text-white text-[11px] font-serif font-semibold shadow-sm transition-colors"
+                    >
+                      📸 直接呼叫手機相機拍照掃碼（免開網頁鏡頭）
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Hidden native camera photo input for jsQR fallback -->
+              <input
+                ref="photoInputEl"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                class="hidden"
+                @change="handlePhotoQrCapture"
+              />
 
               <!-- Fallback Manual QR Code Input -->
               <div>
@@ -341,12 +396,20 @@ const scannedQrCode = ref('');
 const gymQrError = ref('');
 const cameraActive = ref(false);
 const cameraMessage = ref('');
+const cameraPermissionBlocked = ref(false);
 const videoEl = ref(null);
+const photoInputEl = ref(null);
 const nowTick = ref(Date.now());
 let mediaStream = null;
 let scanInterval = null;
 let countdownTimer = null;
 let scanCanvas = null;
+let autoSettingsRedirectAttempted = false;
+
+const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+const isIOS = /iPhone|iPad|iPod/i.test(ua);
+const isAndroid = /Android/i.test(ua);
+const isLineInAppBrowser = /Line\//i.test(ua);
 
 const resolvedCardUid = computed(
   () => props.currentEmployee?.card_uid || props.currentEmployee?.employee_no || 'CARD-CSH-8821'
@@ -493,6 +556,8 @@ async function openGymQrEntry(options = {}) {
   const autoStartCamera = options?.autoStartCamera !== false;
   gymQrError.value = '';
   cameraMessage.value = '';
+  cameraPermissionBlocked.value = false;
+  autoSettingsRedirectAttempted = false;
   scannedQrCode.value = '';
   gymQrStepOpen.value = true;
   if (autoStartCamera && !cameraActive.value) {
@@ -541,18 +606,118 @@ async function toggleCameraScan() {
   await startCameraScan();
 }
 
+function openDeviceCameraSettings() {
+  if (isAndroid) {
+    const pkg = isLineInAppBrowser
+      ? 'jp.naver.line.android'
+      : /Chrome/i.test(ua)
+        ? 'com.android.chrome'
+        : '';
+    if (pkg) {
+      window.location.href = `intent:#Intent;action=android.settings.APPLICATION_DETAILS_SETTINGS;scheme=package;S.package=${pkg};end`;
+      setTimeout(() => {
+        window.location.href = 'intent:#Intent;action=android.settings.SETTINGS;end';
+      }, 600);
+    } else {
+      window.location.href = 'intent:#Intent;action=android.settings.SETTINGS;end';
+    }
+    return;
+  }
+
+  if (isIOS) {
+    // iOS WebView/Safari restricts automatic OS settings deep links; attempt app-settings: and keep clear manual steps visible
+    window.location.href = 'app-settings:';
+  }
+}
+
+function openInExternalBrowser() {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('openExternalBrowser', '1');
+    window.location.href = url.toString();
+  } catch {
+    window.open(window.location.href, '_blank');
+  }
+}
+
+function triggerPhotoQrCapture() {
+  if (photoInputEl.value) {
+    photoInputEl.value.value = '';
+    photoInputEl.value.click();
+  }
+}
+
+async function handlePhotoQrCapture(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+
+  gymQrError.value = '';
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('無法讀取相片'));
+      reader.readAsDataURL(file);
+    });
+
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('相片格式無法解析'));
+      image.src = dataUrl;
+    });
+
+    const maxDim = 1200;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+
+    if (!scanCanvas) {
+      scanCanvas = document.createElement('canvas');
+    }
+    scanCanvas.width = w;
+    scanCanvas.height = h;
+    const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const decoded = jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+
+    if (decoded && decoded.data) {
+      scannedQrCode.value = decoded.data.trim();
+      await confirmGymQrEntry();
+    } else {
+      gymQrError.value = '相片中未辨識到清楚的 QR Code，請對準器材條碼再拍一次，或手動輸入序號。';
+    }
+  } catch (err) {
+    gymQrError.value = `相片掃碼失敗：${err.message}`;
+  }
+}
+
 async function startCameraScan() {
   if (cameraActive.value) return;
   cameraMessage.value = '';
+  cameraPermissionBlocked.value = false;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    cameraMessage.value = '目前環境不支援瀏覽器相機擷取，請使用「掃描 QR Code 確認進場」完成模擬。';
+    cameraPermissionBlocked.value = true;
+    cameraMessage.value = '目前環境不支援即時網頁鏡頭，正在引導開啟設定，您也可直接點下方「拍照掃碼」。';
+    if ((isAndroid || isIOS) && !autoSettingsRedirectAttempted) {
+      autoSettingsRedirectAttempted = true;
+      setTimeout(() => openDeviceCameraSettings(), 350);
+    }
     return;
   }
 
   try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment' }
-    });
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } }
+      });
+    } catch (primaryErr) {
+      if (primaryErr?.name === 'NotAllowedError' || primaryErr?.name === 'PermissionDeniedError') {
+        throw primaryErr;
+      }
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
     cameraActive.value = true;
     await nextTick();
     if (videoEl.value) {
@@ -600,7 +765,12 @@ async function startCameraScan() {
     }
   } catch {
     stopCamera();
-    cameraMessage.value = '無法開啟相機鏡頭（無攝影機或權限未開啟），請手動輸入器材條碼序號後點擊進場。';
+    cameraPermissionBlocked.value = true;
+    cameraMessage.value = '無法開啟相機鏡頭（無攝影機或權限未開啟），已嘗試導向系統權限設定；您也可點擊下方「前往設定」或直接「拍照掃碼」。';
+    if ((isAndroid || isIOS) && !autoSettingsRedirectAttempted) {
+      autoSettingsRedirectAttempted = true;
+      setTimeout(() => openDeviceCameraSettings(), 350);
+    }
   }
 }
 
